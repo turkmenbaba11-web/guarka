@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ hashFiles('src/main.jsx') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
