@@ -457,6 +457,63 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, onClose })
   )
 }
 
+
+function PasswordRecoveryDialog({ initialPhone, onClose }) {
+  const [phone, setPhone] = useState(initialPhone || '')
+  const [message, setMessage] = useState('Açar sözümi ýatdan çykardym. Hasabymy dikeltmäge kömek ediň.')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [sent, setSent] = useState(false)
+
+  async function submitRequest(event) {
+    event.preventDefault()
+    if (loading) return
+    setLoading(true)
+    setError('')
+    const { data, error: requestError } = await supabase.functions.invoke('account-support', {
+      body: { action: 'submit_password_recovery', phone, message },
+    })
+    if (requestError || data?.error) {
+      setError(data?.error || requestError?.message || 'Ýüz tutmany iberip bolmady. Täzeden synanyşyň.')
+    } else {
+      setSent(true)
+    }
+    setLoading(false)
+  }
+
+  return (
+    <div className="modal-overlay recovery-overlay" onClick={onClose}>
+      <section className="auth-modal recovery-modal" onClick={(event) => event.stopPropagation()}>
+        <button type="button" className="modal-close" aria-label="Ýap" onClick={onClose}>×</button>
+        <div className="auth-icon">🔐</div>
+        <h2>Paroly dikeltmek</h2>
+        {sent ? (
+          <div className="recovery-success">
+            <p className="auth-description">Ýüz tutmaňyz goldaw toparyna iberildi.</p>
+            <p>Operator telefon belgiňiz boýunça siziň bilen habarlaşar. Şahsyýetiňiz tassyklanylandan soň administrator täze parol belläp biler.</p>
+            <button type="button" className="primary-button auth-submit" onClick={onClose}>Düşnükli</button>
+          </div>
+        ) : (
+          <>
+            <p className="auth-description">Telefon belgiňizi we meseläňizi ýazyň. Goldaw topary ýüz tutmaňyzy görer.</p>
+            <form onSubmit={submitRequest}>
+              <label className="auth-field">Telefon belgisi
+                <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+9936XXXXXXX" autoComplete="tel" required />
+              </label>
+              <label className="auth-field">Habaryňyz
+                <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={4} maxLength={1000} required />
+              </label>
+              {error && <p className="auth-error">{error}</p>}
+              <button type="submit" className="primary-button auth-submit" disabled={loading}>{loading ? 'Iberilýär...' : 'Goldawa iber'}</button>
+            </form>
+            <p className="auth-description recovery-privacy-note">Howpsuzlyk üçin hiç kime köne parolyňyzy ýa-da täze parolyňyzy ibermäň.</p>
+          </>
+        )}
+      </section>
+    </div>
+  )
+}
+
 function App() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Ählisi')
@@ -793,6 +850,12 @@ function App() {
   const [profileError, setProfileError] = useState('')
   const [authError, setAuthError] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
+  const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false)
+  const [adminPasswordPhone, setAdminPasswordPhone] = useState('')
+  const [adminPasswordValue, setAdminPasswordValue] = useState('')
+  const [adminPasswordBusy, setAdminPasswordBusy] = useState(false)
+  const [adminPasswordNotice, setAdminPasswordNotice] = useState('')
+  const [adminPasswordError, setAdminPasswordError] = useState('')
 
   function openSupport(order = null, requesterType = 'buyer') {
     if (!user?.id) { setAuthMode('login'); return }
@@ -926,6 +989,29 @@ function App() {
     } finally {
       setAuthLoading(false)
     }
+  }
+
+  async function changeUserPassword(event) {
+    event.preventDefault()
+    if (!user?.isAdmin || adminPasswordBusy) return
+    setAdminPasswordBusy(true)
+    setAdminPasswordNotice('')
+    setAdminPasswordError('')
+    const { data, error } = await supabase.functions.invoke('account-support', {
+      body: {
+        action: 'change_user_password',
+        phone: adminPasswordPhone,
+        password: adminPasswordValue,
+      },
+    })
+    if (error || data?.error) {
+      setAdminPasswordError(data?.error || error?.message || 'Paroly üýtgedip bolmady.')
+    } else {
+      setAdminPasswordNotice('Ulanyjynyň paroly üstünlikli üýtgedildi.')
+      setAdminPasswordPhone('')
+      setAdminPasswordValue('')
+    }
+    setAdminPasswordBusy(false)
   }
 
   // Read and validate the selected product image
@@ -1539,6 +1625,21 @@ function App() {
                       </div>
                     ))}
                   </div>
+                  <div className="admin-password-panel">
+                    <h3>Ulanyjynyň parolyny üýtgetmek</h3>
+                    <p className="auth-description">Ulanyjynyň telefon belgisini we täze paroly giriziň. Ilki bilen hasabyň eýesiniň şahsyýetini goldaw arkaly tassyklaň.</p>
+                    <form onSubmit={changeUserPassword}>
+                      <label className="auth-field">Ulanyjynyň telefon belgisi
+                        <input type="tel" value={adminPasswordPhone} onChange={(event) => setAdminPasswordPhone(event.target.value)} placeholder="+9936XXXXXXX" required />
+                      </label>
+                      <label className="auth-field">Täze parol
+                        <input type="password" value={adminPasswordValue} onChange={(event) => setAdminPasswordValue(event.target.value)} minLength={6} maxLength={72} placeholder="Iň azyndan 6 belgi" required />
+                      </label>
+                      {adminPasswordError && <p className="auth-error">{adminPasswordError}</p>}
+                      {adminPasswordNotice && <p className="recovery-success-message">{adminPasswordNotice}</p>}
+                      <button type="submit" className="primary-button auth-submit" disabled={adminPasswordBusy || !adminPasswordPhone.trim() || adminPasswordValue.length < 6}>{adminPasswordBusy ? 'Üýtgedilýär...' : 'Täze paroly bellemek'}</button>
+                    </form>
+                  </div>
                   <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
                     <h3 style={{ marginBottom: 12 }}>Ähli sargytlar ({orders.length})</h3>
                     {ordersLoading ? (
@@ -1893,6 +1994,16 @@ function App() {
                     </button>
                   </form>
 
+                  {authMode === 'login' && (
+                    <button
+                      type="button"
+                      className="auth-forgot-link"
+                      onClick={() => { setPasswordRecoveryOpen(true); setAuthError('') }}
+                    >
+                      Açar sözüňizi unutdyňyzmy? Goldawa ýazyň
+                    </button>
+                  )}
+
                   <p className="auth-switch">
                     {authMode === 'register'
                       ? 'Hasabyňyz barmy?'
@@ -1931,6 +2042,13 @@ function App() {
           </button>
         </section>
       </main>
+
+      {passwordRecoveryOpen && (
+        <PasswordRecoveryDialog
+          initialPhone={phone}
+          onClose={() => setPasswordRecoveryOpen(false)}
+        />
+      )}
 
       {supportOpen && user && (
         <SupportCenter
