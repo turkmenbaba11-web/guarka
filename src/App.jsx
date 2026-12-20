@@ -1,0 +1,1657 @@
+
+import { useEffect, useState } from 'react'
+import { supabase } from './lib/supabase'
+import './App.css'
+
+const games = [
+  { name: 'Counter-Strike 2', icon: '🎯', color: 'cs' },
+  { name: 'PUBG Mobile', icon: '🪖', color: 'pubg' },
+  { name: 'Valorant', icon: '⚡', color: 'valorant' },
+  { name: 'Fortnite', icon: '🎮', color: 'fortnite' },
+]
+
+const categories = ['Ählisi', 'Hasaplar', 'Walýuta', 'Predmetler', 'Sowgatlar']
+
+function App() {
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('Ählisi')
+  const [selected, setSelected] = useState(null)
+
+  // Products are loaded from the shared Supabase database.
+  const [sellerProducts, setSellerProducts] = useState([])
+  const [productsLoading, setProductsLoading] = useState(true)
+  const [productsError, setProductsError] = useState('')
+  const [orders, setOrders] = useState([])
+  const [sellerReviews, setSellerReviews] = useState([])
+  const [sellerProfile, setSellerProfile] = useState(null)
+  const [sellerProfileLoading, setSellerProfileLoading] = useState(false)
+  const [sellerProfileError, setSellerProfileError] = useState('')
+  const [reviewRatings, setReviewRatings] = useState({})
+  const [reviewComments, setReviewComments] = useState({})
+  const [reviewSubmitting, setReviewSubmitting] = useState('')
+  const [notifications, setNotifications] = useState([])
+  const [disputes, setDisputes] = useState([])
+  const [disputeOrder, setDisputeOrder] = useState(null)
+  const [disputeReason, setDisputeReason] = useState('Haryt düşündirişe gabat gelenok')
+  const [disputeDetails, setDisputeDetails] = useState('')
+  const [disputeAdminNotes, setDisputeAdminNotes] = useState({})
+  const [disputeResolutions, setDisputeResolutions] = useState({})
+  const [ordersLoading, setOrdersLoading] = useState(false)
+  const [orderMessage, setOrderMessage] = useState('')
+  const [activeChatOrder, setActiveChatOrder] = useState(null)
+  const [chatMessages, setChatMessages] = useState([])
+  const [chatDraft, setChatDraft] = useState('')
+  const [chatLoading, setChatLoading] = useState(false)
+  const [chatError, setChatError] = useState('')
+  const [orderActionLoading, setOrderActionLoading] = useState('')
+
+  async function loadDisputes() {
+    if (!user?.id) { setDisputes([]); return }
+    const { data, error } = await supabase.from('order_disputes')
+      .select('id, order_id, buyer_id, seller_id, reason, details, status, admin_note, resolution, created_at, updated_at')
+      .order('created_at', { ascending: false })
+    if (error) { console.error('GuArKa disputes load error:', error); return }
+    setDisputes(data || [])
+  }
+
+  async function openSellerProfile(sellerId) {
+    if (!sellerId) return
+    setSellerProfile(null)
+    setSellerProfileError('')
+    setSellerProfileLoading(true)
+    setSelected(null)
+    setAuthMode('sellerProfile')
+    const { data, error } = await supabase.from('profiles')
+      .select('id, username, display_name, avatar_url, bio, created_at')
+      .eq('id', sellerId)
+      .maybeSingle()
+    if (error) {
+      console.error('GuArKa seller profile load error:', error)
+      setSellerProfileError('Satyjynyň profilini ýükläp bolmady: ' + error.message)
+    } else {
+      setSellerProfile(data || { id: sellerId, display_name: 'GuArKa satyjysy', username: null, avatar_url: null, bio: '', created_at: null })
+    }
+    setSellerProfileLoading(false)
+  }
+
+  async function openProfileEditor() {
+    if (!user?.id) return
+    setProfileError('')
+    const { data, error } = await supabase.from('profiles')
+      .select('id, username, display_name, avatar_url, bio')
+      .eq('id', user.id).maybeSingle()
+    if (error) { setProfileError('Profili ýükläp bolmady: ' + error.message); return }
+    setProfileName(data?.display_name || user.name || '')
+    setProfileUsername(data?.username || '')
+    setProfileBio(data?.bio || '')
+    setProfileAvatarUrl(data?.avatar_url || '')
+    setAuthMode('editProfile')
+  }
+
+  async function uploadProfileAvatar(event) {
+    const file = event.target.files?.[0]
+    if (!file || !user?.id) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setProfileError('Diňe JPG, PNG ýa-da WEBP suratlaryny ýükläp bolýar.')
+      event.target.value = ''
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileError('Suratyň ölçegi 5 MB-dan uly bolmaly däl.')
+      event.target.value = ''
+      return
+    }
+    setProfileUploading(true)
+    setProfileError('')
+    const extension = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg'
+    const path = `${user.id}/avatar-${Date.now()}.${extension}`
+    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
+    if (error) {
+      setProfileError('Surat ýükläp bolmady: ' + error.message)
+    } else {
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path)
+      setProfileAvatarUrl(data.publicUrl)
+    }
+    setProfileUploading(false)
+    event.target.value = ''
+  }
+
+  async function saveProfile(event) {
+    event.preventDefault()
+    if (!user?.id) return
+    const name = profileName.trim()
+    const username = profileUsername.trim().replace(/^@/, '')
+    const bio = profileBio.trim()
+    if (name.length < 2 || name.length > 50) { setProfileError('Adyňyz 2–50 harp aralygynda bolmaly.'); return }
+    if (username && !/^[a-zA-Z0-9_]{3,30}$/.test(username)) { setProfileError('Ulanyjy ady 3–30 nyşan bolmaly; diňe latyn harplary, sanlar we _ ulanyň.'); return }
+    if (bio.length > 300) { setProfileError('Özüňiz barada ýazgy 300 harpdan geçmeli däl.'); return }
+    setProfileSaving(true)
+    setProfileError('')
+    const { error } = await supabase.from('profiles').upsert({
+      id: user.id,
+      display_name: name,
+      username: username || null,
+      bio,
+      avatar_url: profileAvatarUrl || null,
+      updated_at: new Date().toISOString(),
+    })
+    if (error) {
+      setProfileError(error.code === '23505' ? 'Bu ulanyjy ady eýýäm ulanylýar.' : 'Profil saklanmady: ' + error.message)
+      setProfileSaving(false)
+      return
+    }
+    const { error: authUpdateError } = await supabase.auth.updateUser({ data: { display_name: name } })
+    setUser((current) => current ? { ...current, name } : current)
+    setProfileSaving(false)
+    setAuthMode('account')
+    if (authUpdateError) alert('Profil saklandy, ýöne giriş maglumatlaryndaky at täzelenmedi. Täzeden gireniňizde profilden okalar.')
+    else alert('Profiliňiz üstünlikli täzelendi!')
+  }
+
+  async function loadSellerReviews() {
+    const { data, error } = await supabase.from('seller_reviews')
+      .select('id, order_id, buyer_id, seller_id, rating, comment, created_at')
+      .order('created_at', { ascending: false })
+    if (error) { console.error('GuArKa reviews load error:', error); return }
+    setSellerReviews(data || [])
+  }
+
+  function sellerRatingSummary(sellerId) {
+    const rows = sellerReviews.filter((review) => review.seller_id === sellerId)
+    if (!rows.length) return null
+    return { average: rows.reduce((sum, review) => sum + Number(review.rating), 0) / rows.length, count: rows.length }
+  }
+
+  async function submitSellerReview(order) {
+    const rating = Number(reviewRatings[order.id] || 5)
+    const comment = (reviewComments[order.id] || '').trim()
+    if (comment.length < 5) { alert('Teswiri azyndan 5 harp bilen ýazyň.'); return }
+    setReviewSubmitting(order.id)
+    const { error } = await supabase.from('seller_reviews').insert({
+      order_id: order.id, buyer_id: user.id, seller_id: order.seller_id, rating, comment,
+    })
+    if (error) {
+      alert(error.code === '23505' ? 'Bu sargyt üçin eýýäm baha berildi.' : 'Teswir iberilmedi: ' + error.message)
+    } else {
+      setReviewComments((current) => ({ ...current, [order.id]: '' }))
+      await loadSellerReviews()
+      alert('Teswiriňiz üçin sag boluň!')
+    }
+    setReviewSubmitting('')
+  }
+
+  async function loadNotifications() {
+    if (!user?.id) { setNotifications([]); return }
+    const { data, error } = await supabase.from('notifications')
+      .select('id, order_id, type, title, body, created_at, read_at')
+      .order('created_at', { ascending: false }).limit(100)
+    if (error) { console.error('GuArKa notifications load error:', error); return }
+    setNotifications(data || [])
+  }
+
+  const unreadTotal = notifications.filter((item) => !item.read_at).length
+  const unreadForOrder = (orderId) => notifications.filter((item) => item.order_id === orderId && !item.read_at).length
+  const disputeForOrder = (orderId) => disputes.find((item) => item.order_id === orderId)
+
+  async function markOrderNotificationsRead(orderId) {
+    const unread = notifications.filter((item) => item.order_id === orderId && !item.read_at)
+    if (!unread.length) return
+    const ids = unread.map((item) => item.id)
+    const readAt = new Date().toISOString()
+    const { error } = await supabase.from('notifications').update({ read_at: readAt }).in('id', ids)
+    if (!error) setNotifications((current) => current.map((item) => ids.includes(item.id) ? { ...item, read_at: readAt } : item))
+  }
+
+  async function loadOrders() {
+    if (!user?.id) {
+      setOrders([])
+      return
+    }
+    setOrdersLoading(true)
+    const { data, error } = await supabase
+      .from('orders')
+      .select('id, product_id, buyer_id, seller_id, product_name, price, currency, status, created_at, confirmation_deadline')
+      .order('created_at', { ascending: false })
+    if (error) {
+      console.error('GuArKa orders load error:', error)
+      setOrderMessage('Sargytlary ýükläp bolmady: ' + error.message)
+      setOrders([])
+    } else {
+      setOrders(data || [])
+      setOrderMessage('')
+    }
+    setOrdersLoading(false)
+  }
+
+  async function updateOrderStatus(order, nextStatus) {
+    const labels = { accepted: 'kabul etmek', rejected: 'ret etmek', awaiting_confirmation: 'ýerine ýetirildi diýip bellemek', completed: 'tassyklamak', disputed: 'jedel açmak' }
+    if (!window.confirm(`Bu sargydy ${labels[nextStatus]} isleýärsiňizmi?`)) return
+    setOrderActionLoading(order.id)
+    const updateData = { status: nextStatus, updated_at: new Date().toISOString() }
+    if (nextStatus === 'awaiting_confirmation') {
+      updateData.completion_requested_at = new Date().toISOString()
+      updateData.confirmation_deadline = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString()
+    }
+    if (nextStatus === 'completed') updateData.buyer_confirmed_at = new Date().toISOString()
+    const { error } = await supabase.from('orders')
+      .update(updateData)
+      .eq('id', order.id)
+    if (error) {
+      alert('Sargyt ýagdaýyny üýtgetmek başartmady: ' + error.message)
+    } else {
+      await loadOrders()
+    }
+    setOrderActionLoading('')
+  }
+
+  function openDispute(order) {
+    setDisputeOrder(order)
+    setDisputeReason('Haryt düşündirişe gabat gelenok')
+    setDisputeDetails('')
+    setAuthMode('dispute')
+  }
+
+  async function submitDispute(event) {
+    event.preventDefault()
+    if (!disputeOrder || !user?.id) return
+    const details = disputeDetails.trim()
+    if (details.length < 10) { alert('Meseläni azyndan 10 harp bilen düşündiriň.'); return }
+    setOrderActionLoading(disputeOrder.id)
+    const { error: statusError } = await supabase.from('orders')
+      .update({ status: 'disputed', updated_at: new Date().toISOString() })
+      .eq('id', disputeOrder.id)
+    if (statusError) {
+      alert('Jedel açylmady: ' + statusError.message)
+      setOrderActionLoading('')
+      return
+    }
+    const { error } = await supabase.from('order_disputes').insert({
+      order_id: disputeOrder.id,
+      buyer_id: disputeOrder.buyer_id,
+      seller_id: disputeOrder.seller_id,
+      reason: disputeReason,
+      details,
+      status: 'open',
+    })
+    if (error) {
+      alert('Sargyt jedel ýagdaýyna geçirildi, emma düşündiriş ýazylmady. Admin bilen habarlaşyň: ' + error.message)
+    } else {
+      alert('Jedel üstünlikli açyldy. GuArKa administratory siziň ýüz tutmagyňyza sereder.')
+    }
+    await loadOrders()
+    await loadDisputes()
+    setOrderActionLoading('')
+    setDisputeOrder(null)
+    setAuthMode('account')
+  }
+
+  async function updateDispute(dispute, nextStatus) {
+    const note = (disputeAdminNotes[dispute.id] || '').trim()
+    const resolution = (disputeResolutions[dispute.id] || '').trim()
+    if (nextStatus.startsWith('resolved_') && resolution.length < 5) {
+      alert('Kararyň düşündirişini azyndan 5 harp bilen ýazyň.')
+      return
+    }
+    const { error } = await supabase.from('order_disputes').update({
+      status: nextStatus,
+      admin_note: note || null,
+      resolution: resolution || null,
+      reviewed_by: user.id,
+      updated_at: new Date().toISOString(),
+    }).eq('id', dispute.id)
+    if (error) alert('Jedel täzelenmedi: ' + error.message)
+    else { await loadDisputes(); await loadOrders(); alert('Jedel boýunça karar saklandy.') }
+  }
+
+  async function openOrderChat(order) {
+    setActiveChatOrder(order)
+    await markOrderNotificationsRead(order.id)
+    setChatDraft('')
+    setChatError('')
+    setChatMessages([])
+    setChatLoading(true)
+    setAuthMode('chat')
+    const { data, error } = await supabase.from('order_messages')
+      .select('id, order_id, sender_id, body, is_system, created_at')
+      .eq('order_id', order.id)
+      .order('created_at', { ascending: true })
+    if (error) setChatError('Hatlary ýükläp bolmady: ' + error.message)
+    else setChatMessages(data || [])
+    setChatLoading(false)
+  }
+
+  async function sendChatMessage(event) {
+    event.preventDefault()
+    const body = chatDraft.trim()
+    if (!body || !activeChatOrder || !user?.id) return
+    setChatError('')
+    const { data, error } = await supabase.from('order_messages').insert({
+      order_id: activeChatOrder.id,
+      sender_id: user.id,
+      body,
+    }).select('id, order_id, sender_id, body, is_system, created_at').single()
+    if (error) {
+      setChatError('Hat iberilmedi: ' + error.message)
+      return
+    }
+    setChatMessages((current) => [...current, data])
+    setChatDraft('')
+  }
+
+  function mapDbProduct(row) {
+    const categoryTypes = {
+      Hasaplar: 'Oýun hasaby',
+      Walýuta: 'Oýun walýutasy',
+      Predmetler: 'Oýun predmeti',
+      Sowgatlar: 'Sanly sowgat',
+    }
+    return {
+      id: row.id,
+      name: row.name,
+      game: row.game,
+      category: row.category,
+      type: categoryTypes[row.category] || 'Oýun harydy',
+      price: Number(row.price),
+      description: row.description || '',
+      imagePath: row.image_path || '',
+      image: row.image_path
+        ? supabase.storage.from('product-images').getPublicUrl(row.image_path).data.publicUrl
+        : '',
+      icon: '🎮',
+      sellerId: row.seller_id,
+      seller: 'Satyjy',
+      status: row.status,
+      createdAt: row.created_at,
+    }
+  }
+
+  async function loadProducts() {
+    setProductsLoading(true)
+    setProductsError('')
+    const { data, error } = await supabase
+      .from('products')
+      .select('id, seller_id, name, game, category, description, price, image_path, status, created_at')
+      .order('created_at', { ascending: false })
+    if (error) {
+      console.error('GuArKa products load error:', error)
+      setProductsError('Harytlary ýükläp bolmady: ' + error.message)
+      setSellerProducts([])
+    } else {
+      const rows = data || []
+      const sellerIds = [...new Set(rows.map((row) => row.seller_id).filter(Boolean))]
+      let profilesById = {}
+      if (sellerIds.length) {
+        const { data: profiles } = await supabase.from('profiles')
+          .select('id, display_name, username, avatar_url')
+          .in('id', sellerIds)
+        profilesById = Object.fromEntries((profiles || []).map((profile) => [profile.id, profile]))
+      }
+      setSellerProducts(rows.map((row) => ({
+        ...mapDbProduct(row),
+        seller: profilesById[row.seller_id]?.display_name || profilesById[row.seller_id]?.username || 'GuArKa satyjysy',
+      })))
+    }
+    setProductsLoading(false)
+  }
+
+  const [productName, setProductName] = useState('')
+  const [productGame, setProductGame] = useState('Counter-Strike 2')
+  const [productCategory, setProductCategory] = useState('Hasaplar')
+  const [productPrice, setProductPrice] = useState('')
+  const [productDescription, setProductDescription] = useState('')
+  const [productImage, setProductImage] = useState('')
+  const [selectedImageFile, setSelectedImageFile] = useState(null)
+  const [productImagePath, setProductImagePath] = useState('')
+  const [imageError, setImageError] = useState('')
+  const [editingProductId, setEditingProductId] = useState(null)
+
+  // Supabase session is the source of truth for signed-in users.
+  const [user, setUser] = useState(null)
+  const [authMode, setAuthMode] = useState(null)
+  const [phone, setPhone] = useState('')
+  const [password, setPassword] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [profileName, setProfileName] = useState('')
+  const [profileUsername, setProfileUsername] = useState('')
+  const [profileBio, setProfileBio] = useState('')
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileUploading, setProfileUploading] = useState(false)
+  const [profileError, setProfileError] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [authLoading, setAuthLoading] = useState(false)
+
+  useEffect(() => {
+    loadProducts()
+    loadSellerReviews()
+    if (user?.id) { loadOrders(); loadNotifications(); loadDisputes() }
+    else { setOrders([]); setNotifications([]); setDisputes([]) }
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!user?.id) return
+    const channel = supabase.channel(`user-inbox-${user.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, (payload) => {
+        setNotifications((current) => [payload.new, ...current.filter((item) => item.id !== payload.new.id)])
+        loadOrders()
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => { loadOrders() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_disputes' }, () => { loadDisputes() })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!activeChatOrder?.id || authMode !== 'chat') return
+    const channel = supabase.channel(`order-chat-${activeChatOrder.id}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'order_messages',
+        filter: `order_id=eq.${activeChatOrder.id}`,
+      }, (payload) => {
+        setChatMessages((current) => current.some((item) => item.id === payload.new.id)
+          ? current : [...current, payload.new])
+      })
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [activeChatOrder?.id, authMode])
+
+  function mapAuthUser(authUser) {
+    if (!authUser) return null
+    return {
+      id: authUser.id,
+      phone: authUser.phone || '',
+      name: authUser.user_metadata?.display_name || authUser.phone || 'Ulanyjy',
+      isAdmin: authUser.app_metadata?.role === 'admin',
+    }
+  }
+
+  useEffect(() => {
+    let mounted = true
+
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (error) console.error('GuArKa session error:', error.message)
+      if (mounted) setUser(mapAuthUser(data?.session?.user))
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(mapAuthUser(session?.user))
+    })
+
+    return () => {
+      mounted = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  // Register or sign in with a phone number and password.
+  async function handleAuth(event) {
+    event.preventDefault()
+    setAuthError('')
+
+    const cleanPhone = phone.trim().replace(/[\s()-]/g, '')
+
+    if (!/^\+[1-9]\d{7,14}$/.test(cleanPhone)) {
+      setAuthError('Telefon belgisini halkara görnüşde giriziň. Mysal: +9936XXXXXXX')
+      return
+    }
+
+    if (password.length < 6) {
+      setAuthError('Açar söz azyndan 6 belgiden ybarat bolmaly.')
+      return
+    }
+
+    if (authMode === 'register' && !displayName.trim()) {
+      setAuthError('Adyňyzy giriziň.')
+      return
+    }
+
+    setAuthLoading(true)
+    try {
+      if (authMode === 'register') {
+        const { data, error } = await supabase.auth.signUp({
+          phone: cleanPhone,
+          password,
+          options: { data: { display_name: displayName.trim() } },
+        })
+        if (error) throw error
+
+        if (!data.session) {
+          setAuthError('Hasap döredildi, ýöne Supabase telefon tassyklamasyny talap edýär. Admin sazlamasynda Phone confirmations öçürilendigini barlamaly.')
+          return
+        }
+
+        const { error: profileError } = await supabase.from('profiles').upsert({
+          id: data.user.id,
+          display_name: displayName.trim(),
+        })
+        if (profileError) throw profileError
+
+        setUser(mapAuthUser(data.user))
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          phone: cleanPhone,
+          password,
+        })
+        if (error) throw error
+        setUser(mapAuthUser(data.user))
+      }
+
+      setAuthMode(null)
+      setPhone('')
+      setPassword('')
+      setDisplayName('')
+    } catch (error) {
+      console.error('GuArKa auth error:', error)
+      setAuthError(error.message || 'Giriş etmek başartmady. Täzeden synanyşyň.')
+    } finally {
+      setAuthLoading(false)
+    }
+  }
+
+  // Read and validate the selected product image
+  function handleImageChange(event) {
+    const file = event.target.files?.[0]
+    setImageError('')
+
+    if (!file) {
+      setProductImage('')
+      setSelectedImageFile(null)
+      setProductImagePath('')
+      return
+    }
+
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setImageError('Diňe surat faýlyny saýlaň.')
+      event.target.value = ''
+      setProductImage('')
+      setSelectedImageFile(null)
+      return
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setImageError('Suratyň ölçegi 5 MB-dan uly bolmaly däl.')
+      event.target.value = ''
+      setProductImage('')
+      setSelectedImageFile(null)
+      return
+    }
+
+    setSelectedImageFile(file)
+    const reader = new FileReader()
+    reader.onload = () => setProductImage(String(reader.result))
+    reader.onerror = () => setImageError('Suraty okap bolmady. Täzeden synanyşyň.')
+    reader.readAsDataURL(file)
+  }
+
+  // Create or update a product in the shared Supabase database.
+  async function handleAddProduct(event) {
+    event.preventDefault()
+
+    if (!user) {
+      setAuthMode('login')
+      return
+    }
+    if (!productName.trim() || !productPrice || Number(productPrice) <= 0 || !productDescription.trim()) {
+      alert('Ähli meýdanlary dogry dolduryň!')
+      return
+    }
+
+    setAuthLoading(true)
+    try {
+      const payload = {
+        seller_id: user.id,
+        name: productName.trim(),
+        game: productGame,
+        category: productCategory,
+        price: Number(productPrice),
+        currency: 'TMT',
+        description: productDescription.trim(),
+        status: 'pending',
+      }
+
+      let imagePath = productImagePath
+      if (selectedImageFile) {
+        const extension = selectedImageFile.name.split('.').pop()?.toLowerCase() || 'jpg'
+        const filePath = `${user.id}/${crypto.randomUUID()}.${extension}`
+        const { error: uploadError } = await supabase.storage
+          .from('product-images')
+          .upload(filePath, selectedImageFile, {
+            cacheControl: '3600',
+            contentType: selectedImageFile.type,
+            upsert: false,
+          })
+        if (uploadError) throw uploadError
+        imagePath = filePath
+      }
+      payload.image_path = imagePath || null
+
+      let result
+      if (editingProductId) {
+        result = await supabase.from('products').update(payload).eq('id', editingProductId).select('id').single()
+      } else {
+        result = await supabase.from('products').insert(payload).select('id').single()
+      }
+      if (result.error) throw result.error
+
+      await loadProducts()
+      setProductName('')
+      setProductPrice('')
+      setProductDescription('')
+      setProductImage('')
+      setSelectedImageFile(null)
+      setProductImagePath('')
+      setImageError('')
+      setProductGame('Counter-Strike 2')
+      setProductCategory('Hasaplar')
+      setEditingProductId(null)
+      setAuthMode('account')
+      alert(editingProductId ? 'Haryt üýtgedildi. Moderasiýa garaşýar.' : 'Haryt baza goşuldy. Moderasiýa garaşýar.')
+    } catch (error) {
+      console.error('GuArKa product save error:', error)
+      alert('Harydy saklap bolmady: ' + (error.message || 'Näbelli ýalňyşlyk'))
+    } finally {
+      setAuthLoading(false)
+    }
+  }
+
+  function startEditProduct(product) {
+    setEditingProductId(product.id)
+    setProductName(product.name)
+    setProductGame(product.game)
+    setProductCategory(product.category)
+    setProductPrice(String(product.price))
+    setProductDescription(product.description || '')
+    setProductImage(product.image || '')
+    setProductImagePath(product.imagePath || '')
+    setSelectedImageFile(null)
+    setImageError('')
+    setAuthMode('seller')
+  }
+
+  async function createOrder(product) {
+    if (!user?.id) {
+      setSelected(null)
+      setAuthMode('login')
+      return
+    }
+    if (!product?.id) return
+    setOrderMessage('')
+    const { error } = await supabase
+      .from('orders')
+      .insert({ product_id: product.id })
+    if (error) {
+      console.error('GuArKa order create error:', error)
+      setOrderMessage(error.message === 'This product is not available for purchase'
+        ? 'Bu haryt indi elýeterli däl.'
+        : error.message === 'You cannot buy your own product'
+          ? 'Öz harydyňyzy satyn alyp bilmersiňiz.'
+          : 'Sargyt döredilmedi: ' + error.message)
+      return
+    }
+    setSelected(null)
+    await loadOrders()
+    setOrderMessage('Sargydyňyz üstünlikli döredildi!')
+    setAuthMode('account')
+  }
+
+  async function moderateProduct(productId, nextStatus) {
+    const labels = { active: 'tassyklamak', rejected: 'ret etmek' }
+    const confirmed = window.confirm(`Bu bildirişi ${labels[nextStatus]} isleýärsiňizmi?`)
+    if (!confirmed) return
+
+    const { error } = await supabase
+      .from('products')
+      .update({ status: nextStatus, updated_at: new Date().toISOString() })
+      .eq('id', productId)
+
+    if (error) {
+      alert('Üýtgetmek başartmady: ' + error.message)
+      return
+    }
+
+    await loadProducts()
+    alert(nextStatus === 'active' ? 'Bildiriş tassyklanyldy.' : 'Bildiriş ret edildi.')
+  }
+
+  async function deleteProduct(productId) {
+    const confirmed = window.confirm('Bu harydy pozmak isleýärsiňizmi?')
+    if (!confirmed) return
+    const { error } = await supabase.from('products').delete().eq('id', productId).eq('seller_id', user.id)
+    if (error) {
+      alert('Pozup bolmady: ' + error.message)
+      return
+    }
+    if (selected?.id === productId) setSelected(null)
+    await loadProducts()
+  }
+
+  // Sign out from Supabase.
+  async function logout() {
+    const { error } = await supabase.auth.signOut()
+    if (error) {
+      alert(error.message)
+      return
+    }
+    setUser(null)
+    setAuthMode(null)
+  }
+
+  // Only approved products are visible in the public catalog.
+  // Pending/rejected products remain available in the seller account and admin panel.
+  const allProducts = sellerProducts.filter((product) => product.status === 'active')
+
+  // Search and category filters
+  const filteredProducts = allProducts.filter((product) => {
+    const matchesCategory =
+      category === 'Ählisi' || product.category === category
+
+    const matchesSearch =
+      product.name.toLowerCase().includes(search.toLowerCase()) ||
+      product.game.toLowerCase().includes(search.toLowerCase())
+
+    return matchesCategory && matchesSearch
+  })
+
+  return (
+    <div className="app">
+      <header className="navbar">
+        <a className="logo" href="#">GuAr<span>Ka</span></a>
+
+        <nav>
+          <a href="#games">Oýunlar</a>
+          <a href="#products">Harytlar</a>
+          <a href="#about">Biz barada</a>
+        </nav>
+
+        <div className="nav-actions">
+          {user ? (
+            <>
+              <button
+                className="login"
+                onClick={() => setAuthMode('account')}
+              >
+                👤 {user.name} {unreadTotal > 0 && <span style={{ display: 'inline-block', marginLeft: 6, padding: '2px 7px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 11 }}>{unreadTotal}</span>}
+              </button>
+
+              {user.isAdmin && (
+                <button
+                  className="login"
+                  onClick={() => setAuthMode('admin')}
+                >
+                  🛡️ Admin paneli
+                </button>
+              )}
+
+              <button
+                className="login"
+                onClick={() => setAuthMode('seller')}
+              >
+                🏪 Satyjy bol
+              </button>
+
+              <button
+                className="primary-button"
+                onClick={logout}
+              >
+                Çykmak
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                className="login"
+                onClick={() => setAuthMode('login')}
+              >
+                Giriş
+              </button>
+
+              <button
+                className="primary-button"
+                onClick={() => setAuthMode('register')}
+              >
+                Hasaba al
+              </button>
+            </>
+          )}
+        </div>
+      </header>
+
+      <main>
+        {/* Hero section */}
+        <section className="hero">
+          <div className="hero-content">
+            <span className="eyebrow">✦ SANLY OÝUN BAZARY</span>
+
+            <h1>
+              Oýun dünýäsi <span>bir ýerde.</span>
+            </h1>
+
+            <p>
+              GuArKa — oýun hasaplaryny, sanly harytlary
+              we oýun içindäki zatlary satyn almak hem-de
+              satmak üçin täze meýdança.
+            </p>
+
+            <div className="hero-buttons">
+              <a className="primary-button" href="#products">
+                Söwda etmäge başla →
+              </a>
+
+              <a className="secondary-button" href="#games">
+                Oýunlary gör
+              </a>
+            </div>
+
+            <div className="stats">
+              <div>
+                <strong>24/7</strong>
+                <small>Elýeterli bazar</small>
+              </div>
+
+              <div>
+                <strong>TMT</strong>
+                <small>Bahalar</small>
+              </div>
+
+              <div>
+                <strong>100%</strong>
+                <small>Sanly söwda</small>
+              </div>
+            </div>
+          </div>
+
+          <div className="hero-visual">
+            <div className="visual-circle">🎮</div>
+            <span>PLAY • TRADE • WIN</span>
+          </div>
+        </section>
+
+        {/* Games section */}
+        <section className="section" id="games">
+          <div className="section-heading">
+            <div>
+              <h2>Meşhur oýunlar</h2>
+              <p>Özüňe gerek bolan oýny saýla</p>
+            </div>
+          </div>
+
+          <div className="game-grid">
+            {games.map((game) => (
+              <article
+                className={`game-card ${game.color}`}
+                key={game.name}
+                onClick={() => {
+                  setSearch(game.name)
+                  setCategory('Ählisi')
+                  document.getElementById('products')?.scrollIntoView()
+                }}
+              >
+                <div className="game-icon">{game.icon}</div>
+                <h3>{game.name}</h3>
+                <p>Harytlary gör</p>
+                <span className="card-arrow">↗</span>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Products section */}
+        <section className="section" id="products">
+          <div className="section-heading">
+            <div>
+              <h2>Oýun harytlary</h2>
+              <p>Özüňe gerekli harydy tap</p>
+            </div>
+
+            <span className="view-all">
+              {filteredProducts.length} haryt
+            </span>
+          </div>
+
+          <input
+            className="product-search"
+            type="search"
+            placeholder="Oýun ýa-da haryt gözle..."
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+
+          <div className="category-filters">
+            {categories.map((item) => (
+              <button
+                key={item}
+                className={category === item ? 'filter active' : 'filter'}
+                onClick={() => setCategory(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+
+          {productsLoading && <p className="auth-description">Harytlar ýüklenýär...</p>}
+          {productsError && <p className="auth-error">{productsError}</p>}
+          <div className="product-grid">
+            {filteredProducts.map((product) => (
+              <article className="product-card" key={product.id}>
+                <div className="product-image">
+                  {product.image ? (
+                    <img
+                      src={product.image}
+                      alt={product.name}
+                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
+                    />
+                  ) : (
+                    product.icon
+                  )}
+                </div>
+
+                <div className="product-info">
+                  <small>{product.type}</small>
+                  <h3>{product.name}</h3>
+                  <p className="product-game">{product.game}</p>
+                  {sellerRatingSummary(product.sellerId) ? (
+                    <small style={{ display: 'block', marginTop: 5, color: '#f5c451' }}>★ {sellerRatingSummary(product.sellerId).average.toFixed(1)} · {sellerRatingSummary(product.sellerId).count} teswir</small>
+                  ) : <small style={{ display: 'block', marginTop: 5, opacity: .6 }}>Täze satyjy · teswir ýok</small>}
+                  <button type="button" onClick={() => openSellerProfile(product.sellerId)} style={{ marginTop: 7, padding: 0, border: 0, background: 'transparent', color: '#72aaff', cursor: 'pointer', fontSize: 13, textAlign: 'left' }}>👤 {product.seller} · Satyjynyň profili →</button>
+
+                  <div className="product-bottom">
+                    <strong>{product.price} TMT</strong>
+
+                    <button
+                      className="buy-button"
+                      onClick={() => setSelected(product)}
+                    >
+                      Seret →
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          {filteredProducts.length === 0 && (
+            <div className="empty-state">
+              <span>🔎</span>
+              <h3>Haryt tapylmady</h3>
+              <p>Başga söz bilen gözläp gör.</p>
+
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setSearch('')
+                  setCategory('Ählisi')
+                }}
+              >
+                Arassala
+              </button>
+            </div>
+          )}
+        </section>
+
+        {/* Product details modal */}
+        {selected && (
+          <div
+            className="modal-overlay"
+            onClick={() => setSelected(null)}
+          >
+            <div
+              className="product-modal"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                className="modal-close"
+                onClick={() => setSelected(null)}
+              >
+                ✕
+              </button>
+
+              <div className="modal-icon">
+                {selected.image ? (
+                  <img
+                    src={selected.image}
+                    alt={selected.name}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 'inherit' }}
+                  />
+                ) : (
+                  selected.icon
+                )}
+              </div>
+              <small>{selected.type}</small>
+              <h2>{selected.name}</h2>
+              <p>{selected.game}</p>
+
+              {selected.description && (
+                <p>{selected.description}</p>
+              )}
+
+              {selected.seller && (
+                <p style={{ margin: '10px 0' }}>Satyjy: <button type="button" onClick={() => openSellerProfile(selected.sellerId)} style={{ border: 0, background: 'transparent', color: '#72aaff', cursor: 'pointer', fontWeight: 700 }}>{selected.seller} · Profili gör →</button></p>
+              )}
+
+              <strong className="modal-price">
+                {selected.price} TMT
+              </strong>
+
+              <p className="demo-note">
+                Sargyt döredilenden soň satyjy siziň sargydyňyzy görer. Häzirlikçe onlaýn töleg goşulmady.
+              </p>
+
+              {orderMessage && <p className="auth-error">{orderMessage}</p>}
+
+              <button
+                className="primary-button"
+                onClick={() => createOrder(selected)}
+              >
+                🛒 Satyn almak
+              </button>
+              <button
+                className="secondary-button"
+                style={{ marginTop: 10 }}
+                onClick={() => setSelected(null)}
+              >
+                Ýap
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Authentication and seller modal */}
+        {authMode && (
+          <div
+            className="modal-overlay"
+            onClick={() => setAuthMode(null)}
+          >
+            <div
+              className="auth-modal"
+              style={authMode === 'sellerProfile' ? { maxHeight: '90vh', overflowY: 'auto' } : undefined}
+              onClick={(event) => event.stopPropagation()}
+            >
+              <button
+                className="modal-close"
+                onClick={() => setAuthMode(null)}
+              >
+                ✕
+              </button>
+
+              {authMode === 'sellerProfile' ? (
+                <>
+                  {sellerProfileLoading ? (
+                    <><div className="auth-icon">👤</div><h2>Profil ýüklenýär...</h2></>
+                  ) : sellerProfileError ? (
+                    <><div className="auth-icon">⚠️</div><p className="auth-error">{sellerProfileError}</p></>
+                  ) : sellerProfile ? (
+                    <>
+                      <div style={{ width: 82, height: 82, margin: '0 auto 12px', borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(135deg,#123b75,#087bdc)', display: 'grid', placeItems: 'center', fontSize: 34, border: '2px solid rgba(80,160,255,.55)' }}>
+                        {sellerProfile.avatar_url ? <img src={sellerProfile.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '👤'}
+                      </div>
+                      <h2>{sellerProfile.display_name || sellerProfile.username || 'GuArKa satyjysy'}</h2>
+                      {sellerProfile.username && <p className="auth-description">@{sellerProfile.username}</p>}
+                      {sellerProfile.bio && <p className="auth-description" style={{ maxWidth: 460, margin: '8px auto 14px', whiteSpace: 'pre-wrap' }}>{sellerProfile.bio}</p>}
+                      <div className="account-details" style={{ margin: '16px 0' }}>
+                        <div><small>Reýting</small><strong style={{ color: '#f5c451' }}>{sellerRatingSummary(sellerProfile.id) ? `★ ${sellerRatingSummary(sellerProfile.id).average.toFixed(1)} / 5` : 'Täze satyjy'}</strong></div>
+                        <div><small>Synlar</small><strong>{sellerReviews.filter((review) => review.seller_id === sellerProfile.id).length}</strong></div>
+                        <div><small>Harytlar</small><strong>{sellerProducts.filter((item) => item.sellerId === sellerProfile.id && item.status === 'active').length}</strong></div>
+                      </div>
+                      {sellerProfile.created_at && <p className="auth-description">GuArKa-a goşulan senesi: {new Date(sellerProfile.created_at).toLocaleDateString()}</p>}
+                      <div style={{ textAlign: 'left', marginTop: 18 }}>
+                        <h3 style={{ marginBottom: 10 }}>Satyjynyň harytlary</h3>
+                        {sellerProducts.filter((item) => item.sellerId === sellerProfile.id && item.status === 'active').length === 0 ? <p className="auth-description">Häzirlikçe işjeň haryt ýok.</p> : (
+                          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 10 }}>
+                            {sellerProducts.filter((item) => item.sellerId === sellerProfile.id && item.status === 'active').map((item) => (
+                              <button type="button" key={item.id} onClick={() => { setAuthMode(null); setSelected(item) }} style={{ textAlign: 'left', padding: 9, borderRadius: 12, border: '1px solid rgba(100,160,255,.2)', background: 'rgba(255,255,255,.04)', color: 'inherit', cursor: 'pointer', minWidth: 0 }}>
+                                {item.image ? <img src={item.image} alt={item.name} style={{ width: '100%', aspectRatio: '5/4', objectFit: 'cover', borderRadius: 8 }} /> : <div style={{ aspectRatio: '5/4', display: 'grid', placeItems: 'center', fontSize: 28 }}>🎮</div>}
+                                <strong style={{ display: 'block', fontSize: 13, marginTop: 7 }}>{item.name}</strong>
+                                <small style={{ color: '#65a8ff' }}>{item.price} TMT</small>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div style={{ textAlign: 'left', marginTop: 20 }}>
+                        <h3 style={{ marginBottom: 10 }}>Soňky alyjylaryň synlary</h3>
+                        {sellerReviews.filter((review) => review.seller_id === sellerProfile.id).length === 0 ? <p className="auth-description">Bu satyjy barada entek syn ýok.</p> : sellerReviews.filter((review) => review.seller_id === sellerProfile.id).map((review) => (
+                          <div key={review.id} style={{ padding: 12, marginBottom: 9, borderRadius: 12, background: 'rgba(255,255,255,.045)', border: '1px solid rgba(255,255,255,.08)' }}>
+                            <div style={{ color: '#f5c451', fontWeight: 800 }}>{'★'.repeat(Number(review.rating))}{'☆'.repeat(5 - Number(review.rating))} <small style={{ color: 'inherit' }}>{review.rating}/5</small></div>
+                            <p style={{ margin: '7px 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{review.comment}</p>
+                            <small style={{ opacity: .6 }}>{new Date(review.created_at).toLocaleDateString()}</small>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
+                  <button className="primary-button auth-submit" onClick={() => setAuthMode(null)}>Ýap</button>
+                </>
+              ) : authMode === 'editProfile' ? (
+                <>
+                  <div className="auth-icon">✨</div>
+                  <h2>Profili redaktirlemek</h2>
+                  <p className="auth-description">Suratyňyzy, adyňyzy we özüňiz barada maglumatlary üýtgediň.</p>
+                  <form onSubmit={saveProfile}>
+                    <div style={{ width: 96, height: 96, margin: '0 auto 12px', borderRadius: '50%', overflow: 'hidden', background: 'linear-gradient(135deg,#123b75,#087bdc)', display: 'grid', placeItems: 'center', fontSize: 36, border: '2px solid rgba(80,160,255,.55)' }}>
+                      {profileAvatarUrl ? <img src={profileAvatarUrl} alt="Avatar" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : '👤'}
+                    </div>
+                    <label className="auth-field">Profil suraty
+                      <input type="file" accept="image/jpeg,image/png,image/webp" onChange={uploadProfileAvatar} disabled={profileUploading} />
+                    </label>
+                    {profileUploading && <p className="auth-description">Surat ýüklenýär...</p>}
+                    <label className="auth-field">Adyňyz
+                      <input value={profileName} onChange={(event) => setProfileName(event.target.value)} maxLength={50} required />
+                    </label>
+                    <label className="auth-field">Ulanyjy ady
+                      <input value={profileUsername} onChange={(event) => setProfileUsername(event.target.value)} maxLength={30} placeholder="mysal: guarka_user" />
+                    </label>
+                    <label className="auth-field">Özüňiz barada
+                      <textarea value={profileBio} onChange={(event) => setProfileBio(event.target.value)} maxLength={300} rows={4} placeholder="Özüňiz we satýan harytlaryňyz barada gysgaça ýazyň..." />
+                      <small style={{ opacity: .65 }}>{profileBio.length}/300</small>
+                    </label>
+                    {profileError && <p className="auth-error">{profileError}</p>}
+                    <button className="primary-button auth-submit" type="submit" disabled={profileSaving || profileUploading}>{profileSaving ? 'Saklanýar...' : 'Üýtgeşmeleri sakla'}</button>
+                  </form>
+                  <button className="secondary-button auth-submit" type="button" onClick={() => setAuthMode('account')}>Yza</button>
+                </>
+              ) : authMode === 'dispute' && disputeOrder ? (
+                <>
+                  <div className="auth-icon">⚠️</div>
+                  <h2>Jedel açmak</h2>
+                  <p className="auth-description">{disputeOrder.product_name} · {disputeOrder.price} {disputeOrder.currency}</p>
+                  <form onSubmit={submitDispute}>
+                    <label className="auth-field">Meseläniň sebäbi
+                      <select value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)}>
+                        <option>Haryt düşündirişe gabat gelenok</option>
+                        <option>Hasaba ýa-da haryda girip bilemok</option>
+                        <option>Haryt doly berilmedi</option>
+                        <option>Satyjy habarlaşmaýar</option>
+                        <option>Başga mesele</option>
+                      </select>
+                    </label>
+                    <label className="auth-field">Meseläni jikme-jik düşündiriň
+                      <textarea value={disputeDetails} onChange={(e) => setDisputeDetails(e.target.value)} minLength={10} maxLength={4000} rows={5} placeholder="Näme boldy? Haýsy kömek gerek?" required />
+                    </label>
+                    <button className="primary-button auth-submit" type="submit" disabled={orderActionLoading === disputeOrder.id}>Jedeli iber</button>
+                  </form>
+                  <button className="secondary-button auth-submit" onClick={() => { setAuthMode('account'); setDisputeOrder(null) }}>Yza</button>
+                </>
+              ) : authMode === 'chat' && activeChatOrder ? (
+                <>
+                  <div className="auth-icon">💬</div>
+                  <h2>Sargyt boýunça çat</h2>
+                  <p className="auth-description">{activeChatOrder.product_name} · {activeChatOrder.price} {activeChatOrder.currency}</p>
+                  <div style={{ height: 330, overflowY: 'auto', padding: 12, borderRadius: 14, background: 'rgba(255,255,255,.045)', border: '1px solid rgba(255,255,255,.1)', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {chatLoading ? <p className="auth-description">Hatlar ýüklenýär...</p> : chatMessages.length === 0 ? <p className="auth-description">Ilkinji haty siz ýazyň.</p> : chatMessages.map((message) => (
+                      <div key={message.id} style={{ alignSelf: message.is_system ? 'center' : message.sender_id === user?.id ? 'flex-end' : 'flex-start', maxWidth: message.is_system ? '96%' : '85%', padding: '9px 12px', borderRadius: 12, background: message.is_system ? 'rgba(255,180,0,.14)' : message.sender_id === user?.id ? 'rgba(40,130,255,.28)' : 'rgba(255,255,255,.1)' }}>
+                        {message.is_system && <small style={{ display: 'block', fontWeight: 700, opacity: .8, marginBottom: 4 }}>GuArKa · Ulgam habary</small>}<div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.body}</div>
+                        <small style={{ opacity: .65 }}>{new Date(message.created_at).toLocaleString()}</small>
+                      </div>
+                    ))}
+                  </div>
+                  {chatError && <p className="auth-error">{chatError}</p>}
+                  <form onSubmit={sendChatMessage} style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                    <input value={chatDraft} onChange={(e) => setChatDraft(e.target.value)} maxLength={3000} placeholder="Habaryňyzy ýazyň..." style={{ flex: 1, minWidth: 0 }} />
+                    <button className="primary-button" type="submit" disabled={!chatDraft.trim()}>Iber</button>
+                  </form>
+                  <button className="secondary-button auth-submit" onClick={() => { setAuthMode('account'); setActiveChatOrder(null) }}>Yza</button>
+                </>
+              ) : authMode === 'admin' && user?.isAdmin ? (
+                <>
+                  <div className="auth-icon">🛡️</div>
+                  <h2>GuArKa — Admin paneli</h2>
+                  <p className="auth-description">Täze bildirişleri barlaň we çap etmäge rugsat beriň.</p>
+
+                  <div className="account-details">
+                    <div><small>Barlagda</small><strong>{sellerProducts.filter((item) => item.status === 'pending').length}</strong></div>
+                    <div><small>Çap edildi</small><strong>{sellerProducts.filter((item) => item.status === 'active').length}</strong></div>
+                    <div><small>Ret edildi</small><strong>{sellerProducts.filter((item) => item.status === 'rejected').length}</strong></div>
+                  </div>
+
+                  <div className="my-products" style={{ marginTop: 22, textAlign: 'left' }}>
+                    <h3 style={{ marginBottom: 12 }}>Barlag garaşýan bildirişler</h3>
+                    {sellerProducts.filter((item) => item.status === 'pending').length === 0 ? (
+                      <p className="auth-description">Häzirlikçe barlanmadyk bildiriş ýok.</p>
+                    ) : sellerProducts.filter((item) => item.status === 'pending').map((product) => (
+                      <div key={product.id} className="my-product-row" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: 12, marginBottom: 12, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, flexWrap: 'wrap' }}>
+                        <div style={{ width: 64, height: 64, flexShrink: 0, overflow: 'hidden', borderRadius: 10, background: 'rgba(255,255,255,.08)' }}>
+                          {product.image ? <img src={product.image} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span>🎮</span>}
+                        </div>
+                        <div style={{ flex: '1 1 180px', minWidth: 0 }}>
+                          <strong>{product.name}</strong>
+                          <small style={{ display: 'block', opacity: .7 }}>{product.game} · {product.category}</small>
+                          <small style={{ display: 'block', opacity: .7 }}>{product.price} TMT · {product.seller}</small>
+                          <p style={{ margin: '6px 0', fontSize: 13 }}>{product.description}</p>
+                        </div>
+                        <button type="button" className="primary-button" onClick={() => moderateProduct(product.id, 'active')}>Tassyklamak</button>
+                        <button type="button" className="secondary-button" onClick={() => moderateProduct(product.id, 'rejected')}>Ret etmek</button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
+                    <h3 style={{ marginBottom: 12 }}>⚠️ Jedeller ({disputes.filter((d) => !['resolved_buyer','resolved_seller','closed'].includes(d.status)).length})</h3>
+                    {disputes.length === 0 ? <p className="auth-description">Häzir jedel ýok.</p> : disputes.map((dispute) => (
+                      <div key={dispute.id} className="my-product-row" style={{ padding: 14, marginBottom: 12, border: '1px solid rgba(255,180,0,.25)', borderRadius: 12 }}>
+                        <strong>{orders.find((o) => o.id === dispute.order_id)?.product_name || 'Sargyt'}</strong>
+                        <small style={{ display: 'block', opacity: .7 }}>Ýagdaýy: {({ open: 'Täze', under_review: 'Gözden geçirilýär', awaiting_info: 'Goşmaça maglumat garaşylýar', resolved_buyer: 'Alyjynyň peýdasyna çözüldi', resolved_seller: 'Satyjynyň peýdasyna çözüldi', closed: 'Ýapyldy' })[dispute.status] || dispute.status}</small>
+                        <small style={{ display: 'block', opacity: .65 }}>Sargyt ID: {dispute.order_id}</small>
+                        <p style={{ margin: '8px 0 4px' }}><strong>Sebäp:</strong> {dispute.reason}</p>
+                        <p style={{ margin: '4px 0 10px', whiteSpace: 'pre-wrap' }}>{dispute.details}</p>
+                        <label className="auth-field">Admin belligi
+                          <textarea rows={2} value={disputeAdminNotes[dispute.id] ?? dispute.admin_note ?? ''} onChange={(e) => setDisputeAdminNotes((v) => ({ ...v, [dispute.id]: e.target.value }))} placeholder="Ulanyjylara görünýän bellik..." />
+                        </label>
+                        <label className="auth-field">Kararyň düşündirişi
+                          <textarea rows={2} value={disputeResolutions[dispute.id] ?? dispute.resolution ?? ''} onChange={(e) => setDisputeResolutions((v) => ({ ...v, [dispute.id]: e.target.value }))} placeholder="Kararyň sebäbini ýazyň..." />
+                        </label>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                          <button type="button" className="secondary-button" onClick={() => updateDispute(dispute, 'under_review')}>Gözden geçirmek</button>
+                          <button type="button" className="secondary-button" onClick={() => updateDispute(dispute, 'awaiting_info')}>Maglumat soramak</button>
+                          <button type="button" className="primary-button" onClick={() => updateDispute(dispute, 'resolved_buyer')}>Alyjynyň peýdasyna</button>
+                          <button type="button" className="primary-button" onClick={() => updateDispute(dispute, 'resolved_seller')}>Satyjynyň peýdasyna</button>
+                          <button type="button" className="secondary-button" onClick={() => updateDispute(dispute, 'closed')}>Ýapmak</button>
+                        </div>
+                        <button type="button" className="secondary-button" style={{ marginTop: 8 }} onClick={() => { const order = orders.find((o) => o.id === dispute.order_id); if (order) openOrderChat(order) }}>💬 Sargyt çatyny aç</button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
+                    <h3 style={{ marginBottom: 12 }}>Ähli sargytlar ({orders.length})</h3>
+                    {ordersLoading ? (
+                      <p className="auth-description">Sargytlar ýüklenýär...</p>
+                    ) : orders.length === 0 ? (
+                      <p className="auth-description">Entek sargyt ýok.</p>
+                    ) : orders.map((order) => (
+                      <div key={order.id} className="my-product-row" style={{ padding: 12, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12 }}>
+                        <strong>{order.product_name}</strong>
+                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Täze', accepted: 'Kabul edildi', rejected: 'Ret edildi', awaiting_confirmation: 'Alyjynyň tassyklamagyna garaşýar', disputed: 'Jedel açyldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
+                        <small style={{ display: 'block', opacity: .65 }}>Sargyt ID: {order.id}</small>
+                        <button type="button" className="secondary-button" style={{ marginTop: 8 }} onClick={() => openOrderChat(order)}>💬 Çat</button>
+                      </div>
+                    ))}
+                  </div>
+                  <button className="primary-button auth-submit" onClick={() => setAuthMode(null)}>Ýap</button>
+                </>
+              ) : authMode === 'seller' ? (
+                <>
+                  <div className="auth-icon">🏪</div>
+
+                  <h2>{editingProductId ? 'Harydy üýtget' : 'Satyjy kabineti'}</h2>
+
+                  <p className="auth-description">
+                    GuArKa-da öz harytlaryňyzy ýerleşdiriň!
+                  </p>
+
+                  <form onSubmit={handleAddProduct}>
+                    <label className="auth-field">
+                      Harydyň ady
+
+                      <input
+                        type="text"
+                        placeholder="CS2 Prime Account"
+                        value={productName}
+                        onChange={(event) => setProductName(event.target.value)}
+                        required
+                      />
+                    </label>
+
+                    <label className="auth-field">
+                      Oýun
+
+                      <select
+                        value={productGame}
+                        onChange={(event) => setProductGame(event.target.value)}
+                      >
+                        <option>Counter-Strike 2</option>
+                        <option>PUBG Mobile</option>
+                        <option>Valorant</option>
+                        <option>Fortnite</option>
+                        <option>Başga</option>
+                      </select>
+                    </label>
+
+                    <label className="auth-field">
+                      Kategoriýa
+
+                      <select
+                        value={productCategory}
+                        onChange={(event) => setProductCategory(event.target.value)}
+                      >
+                        <option value="Hasaplar">Hasaplar</option>
+                        <option value="Walýuta">Walýuta</option>
+                        <option value="Predmetler">Predmetler</option>
+                        <option value="Sowgatlar">Sowgatlar</option>
+                      </select>
+                    </label>
+
+                    <label className="auth-field">
+                      Bahasy (TMT)
+
+                      <input
+                        type="number"
+                        min="1"
+                        placeholder="150"
+                        value={productPrice}
+                        onChange={(event) => setProductPrice(event.target.value)}
+                        required
+                      />
+                    </label>
+
+                    <label className="auth-field">
+                      Harydyň suraty (JPG, PNG ýa-da WebP, iň köp 5 MB)
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={handleImageChange}
+                      />
+                    </label>
+
+                    {imageError && (
+                      <p className="auth-error">{imageError}</p>
+                    )}
+
+                    {productImage && (
+                      <div style={{ margin: '12px 0' }}>
+                        <p className="auth-description">Suratyň öňünden görnüşi:</p>
+                        <img
+                          src={productImage}
+                          alt="Harydyň öňünden görnüşi"
+                          style={{ width: '100%', maxHeight: '220px', objectFit: 'contain', borderRadius: '12px' }}
+                        />
+                        <button
+                          type="button"
+                          className="secondary-button"
+                          onClick={() => {
+                            setProductImage('')
+                            setSelectedImageFile(null)
+                            setProductImagePath('')
+                            setImageError('')
+                          }}
+                        >
+                          Suraty aýyr
+                        </button>
+                      </div>
+                    )}
+
+                    <label className="auth-field">
+                      Harydyň beýany
+
+                      <textarea
+                        rows={4}
+                        placeholder="Haryt barada maglumat..."
+                        value={productDescription}
+                        onChange={(event) => setProductDescription(event.target.value)}
+                        required
+                      />
+                    </label>
+
+                    <button
+                      type="submit"
+                      className="primary-button auth-submit"
+                      disabled={authLoading}
+                    >
+                      {editingProductId ? '💾 Üýtgetmeleri sakla' : '🚀 Harydy çap et'}
+                    </button>
+                    {editingProductId && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => {
+                          setEditingProductId(null)
+                          setProductName('')
+                          setProductPrice('')
+                          setProductDescription('')
+                          setProductImage('')
+                          setImageError('')
+                          setProductGame('Counter-Strike 2')
+                          setProductCategory('Hasaplar')
+                          setAuthMode('account')
+                        }}
+                      >
+                        Ýatyr
+                      </button>
+                    )}
+                  </form>
+                </>
+              ) : authMode === 'account' ? (
+                <>
+                  <div className="auth-icon">👤</div>
+
+                  <h2>Şahsy kabinet</h2>
+
+                  <p className="auth-description">
+                    GuArKa-daky hasabyňyz
+                  </p>
+                  <button type="button" className="secondary-button auth-submit" onClick={openProfileEditor}>✏️ Profili redaktirlemek</button>
+
+                  <div className="account-details">
+                    <div>
+                      <small>Ulanyjy ady</small>
+                      <strong>{user?.name}</strong>
+                    </div>
+
+                    <div>
+                      <small>Telefon belgisi</small>
+                      <strong>{user?.phone}</strong>
+                    </div>
+
+                    <div>
+                      <small>Hasap görnüşi</small>
+                      <strong>{user?.isAdmin ? 'Administrator' : 'Adaty ulanyjy'}</strong>
+                    </div>
+                  </div>
+
+                  <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
+                    <h3 style={{ marginBottom: 12 }}>Meniň harytlarym ({sellerProducts.filter((item) => item.sellerId === user?.id).length})</h3>
+                    {sellerProducts.filter((item) => item.sellerId === user?.id).length === 0 ? (
+                      <p className="auth-description">Siz entek haryt ýerleşdirmediňiz.</p>
+                    ) : (
+                      sellerProducts.filter((item) => item.sellerId === user?.id).map((product) => (
+                        <div key={product.id} className="my-product-row" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 10, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12, flexWrap: 'wrap' }}>
+                          <div className="my-product-thumb" style={{ width: 52, height: 52, flexShrink: 0, display: 'grid', placeItems: 'center', overflow: 'hidden', borderRadius: 10, background: 'rgba(255,255,255,.08)' }}>
+                            {product.image ? (
+                              <img src={product.image} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                            ) : product.icon}
+                          </div>
+                          <div className="my-product-info" style={{ flex: '1 1 120px', minWidth: 0 }}>
+                            <strong>{product.name}</strong>
+                            <small>{product.price} TMT · {product.status === 'active' ? 'Çap edildi' : 'Barlagda'}</small>
+                          </div>
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => startEditProduct(product)}
+                          >
+                            Üýtget
+                          </button>
+                          <button
+                            type="button"
+                            className="secondary-button"
+                            onClick={() => deleteProduct(product.id)}
+                          >
+                            Poz
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+
+                  <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
+                    <h3 style={{ marginBottom: 12 }}>Meniň sargytlarym {unreadTotal > 0 && <span style={{ marginLeft: 8, display: 'inline-block', padding: '2px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadTotal}</span>}</h3>
+                    {notifications.length > 0 && <div style={{ marginBottom: 14, padding: 10, borderRadius: 12, background: 'rgba(255,255,255,.045)' }}><strong>🔔 Täze bildirişler</strong>{notifications.filter((item) => !item.read_at).slice(0, 5).map((item) => <div key={item.id} style={{ padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}><strong style={{ fontSize: 13 }}>{item.title}</strong><small style={{ display: 'block', opacity: .75 }}>{item.body}</small><button type="button" className="secondary-button" style={{ marginTop: 5 }} onClick={() => { const order = orders.find((row) => row.id === item.order_id); if (order) openOrderChat(order) }}>Sargydy aç</button></div>)}</div>}
+                    {orderMessage && <p className="auth-error">{orderMessage}</p>}
+                    {ordersLoading ? (
+                      <p className="auth-description">Sargytlar ýüklenýär...</p>
+                    ) : orders.filter((order) => order.buyer_id === user?.id).length === 0 ? (
+                      <p className="auth-description">Siz entek sargyt etmediňiz.</p>
+                    ) : orders.filter((order) => order.buyer_id === user?.id).map((order) => (
+                      <div key={order.id} className="my-product-row" style={{ padding: 12, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12 }}>
+                        <strong>{order.product_name}</strong>
+                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Satyjynyň jogabyna garaşylýar', accepted: 'Satyjy kabul etdi', rejected: 'Satyjy ret etdi', awaiting_confirmation: 'Siziň tassyklamagyňyza garaşylýar', disputed: 'Jedel açyldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
+                        {disputeForOrder(order.id) && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.08)' }}><strong>Jedel: {({ open: 'Täze', under_review: 'Gözden geçirilýär', awaiting_info: 'Goşmaça maglumat garaşylýar', resolved_buyer: 'Alyjynyň peýdasyna çözüldi', resolved_seller: 'Satyjynyň peýdasyna çözüldi', closed: 'Ýapyldy' })[disputeForOrder(order.id).status]}</strong>{disputeForOrder(order.id).admin_note && <p style={{ margin: '5px 0', fontSize: 13 }}>Admin: {disputeForOrder(order.id).admin_note}</p>}{disputeForOrder(order.id).resolution && <p style={{ margin: '5px 0', fontSize: 13 }}>Karar: {disputeForOrder(order.id).resolution}</p>}</div>}
+                        {unreadForOrder(order.id) > 0 && <span style={{ display: 'inline-block', marginTop: 6, padding: '3px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadForOrder(order.id)} okalmadyk habar</span>}
+                        {order.status === 'awaiting_confirmation' && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.1)' }}><strong>Barlaň we 3 sagadyň dowamynda jogap beriň.</strong><p style={{ margin: '5px 0', fontSize: 13 }}>Haryt dogry bolsa tassyklaň. Mesele bar bolsa jedel açyň we goldaw gullugyna ýüz tutuň.</p>{order.confirmation_deadline && <small style={{ display: 'block', opacity: .75, marginBottom: 8 }}>Jogap möhleti: {new Date(order.confirmation_deadline).toLocaleString()}</small>}<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" className="primary-button" onClick={() => updateOrderStatus(order, 'completed')}>✓ Sargydy tassykla</button><button type="button" className="secondary-button" onClick={() => openDispute(order)}>⚠ Jedel açmak</button></div></div>}
+                        {order.status === 'completed' && (
+                          sellerReviews.some((review) => review.order_id === order.id) ? (
+                            <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: 'rgba(40,190,120,.09)' }}><strong style={{ color: '#f5c451' }}>★ {sellerReviews.find((review) => review.order_id === order.id).rating}/5</strong><p style={{ margin: '4px 0 0', fontSize: 13 }}>Siz bu satyja baha berdiňiz.</p></div>
+                          ) : (
+                            <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: 'rgba(255,255,255,.045)' }}>
+                              <strong>Satyja baha beriň</strong>
+                              <div style={{ display: 'flex', gap: 5, margin: '8px 0' }}>{[1,2,3,4,5].map((star) => <button key={star} type="button" aria-label={`${star} ýyldyz`} onClick={() => setReviewRatings((current) => ({ ...current, [order.id]: star }))} style={{ border: 0, background: 'transparent', color: star <= Number(reviewRatings[order.id] || 5) ? '#f5c451' : '#777', fontSize: 25, cursor: 'pointer', padding: 0 }}>★</button>)}</div>
+                              <textarea value={reviewComments[order.id] || ''} onChange={(event) => setReviewComments((current) => ({ ...current, [order.id]: event.target.value }))} placeholder="Satyjy we söwda barada pikiriňizi ýazyň..." rows={3} maxLength={1000} style={{ width: '100%', boxSizing: 'border-box', marginBottom: 8 }} />
+                              <button type="button" className="primary-button" disabled={reviewSubmitting === order.id} onClick={() => submitSellerReview(order)}>{reviewSubmitting === order.id ? 'Iberilýär...' : '★ Teswiri iber'}</button>
+                            </div>
+                          )
+                        )}
+                        <button type="button" className="secondary-button" style={{ marginTop: 8 }} onClick={() => openOrderChat(order)}>💬 Satyjy bilen habarlaş {unreadForOrder(order.id) > 0 ? `(${unreadForOrder(order.id)})` : ''}</button>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
+                    <h3 style={{ marginBottom: 12 }}>Meniň harytlaryma gelen sargytlar</h3>
+                    {orders.filter((order) => order.seller_id === user?.id).length === 0 ? (
+                      <p className="auth-description">Harytlaryňyza entek sargyt gelmedi.</p>
+                    ) : orders.filter((order) => order.seller_id === user?.id).map((order) => (
+                      <div key={order.id} className="my-product-row" style={{ padding: 12, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12 }}>
+                        <strong>{order.product_name}</strong>
+                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Täze sargyt', accepted: 'Kabul edildi', rejected: 'Ret edildi', awaiting_confirmation: 'Alyjynyň tassyklamagyna garaşýar', disputed: 'Jedel açyldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
+                        {disputeForOrder(order.id) && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.08)' }}><strong>Jedel: {({ open: 'Täze', under_review: 'Gözden geçirilýär', awaiting_info: 'Goşmaça maglumat garaşylýar', resolved_buyer: 'Alyjynyň peýdasyna çözüldi', resolved_seller: 'Satyjynyň peýdasyna çözüldi', closed: 'Ýapyldy' })[disputeForOrder(order.id).status]}</strong>{disputeForOrder(order.id).admin_note && <p style={{ margin: '5px 0', fontSize: 13 }}>Admin: {disputeForOrder(order.id).admin_note}</p>}{disputeForOrder(order.id).resolution && <p style={{ margin: '5px 0', fontSize: 13 }}>Karar: {disputeForOrder(order.id).resolution}</p>}</div>}
+                        {unreadForOrder(order.id) > 0 && <span style={{ display: 'inline-block', marginTop: 6, padding: '3px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadForOrder(order.id)} okalmadyk habar</span>}
+                        <small style={{ display: 'block', opacity: .65 }}>Sargyt ID: {order.id}</small>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
+                          {order.status === 'pending' && <>
+                            <button type="button" className="primary-button" disabled={orderActionLoading === order.id} onClick={() => updateOrderStatus(order, 'accepted')}>✓ Kabul etmek</button>
+                            <button type="button" className="secondary-button" disabled={orderActionLoading === order.id} onClick={() => updateOrderStatus(order, 'rejected')}>✕ Ret etmek</button>
+                          </>}
+                          {order.status === 'accepted' && <button type="button" className="primary-button" disabled={orderActionLoading === order.id} onClick={() => updateOrderStatus(order, 'awaiting_confirmation')}>✓ Ýerine ýetirildi</button>}
+                          <button type="button" className="secondary-button" onClick={() => openOrderChat(order)}>💬 Alyjy bilen çat {unreadForOrder(order.id) > 0 ? `(${unreadForOrder(order.id)})` : ''}</button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    className="primary-button auth-submit"
+                    onClick={() => setAuthMode(null)}
+                  >
+                    Ýap
+                  </button>
+                </>
+              ) : (
+                <>
+                  <div className="auth-icon">
+                    {authMode === 'register' ? '🚀' : '👋'}
+                  </div>
+
+                  <h2>
+                    {authMode === 'register'
+                      ? 'GuArKa-a goşul!'
+                      : 'Hoş geldiňiz!'}
+                  </h2>
+
+                  <p className="auth-description">
+                    {authMode === 'register'
+                      ? 'Täze hasabyňyzy dörediň.'
+                      : 'Hasabyňyza giriň.'}
+                  </p>
+
+                  <form onSubmit={handleAuth}>
+                    {authMode === 'register' && (
+                      <label className="auth-field">
+                        Ulanyjy ady
+
+                        <input
+                          type="text"
+                          placeholder="Adyňyzy giriziň"
+                          value={displayName}
+                          onChange={(event) => setDisplayName(event.target.value)}
+                          required
+                        />
+                      </label>
+                    )}
+
+                    <label className="auth-field">
+                      Telefon belgisi
+
+                      <input
+                        type="tel"
+                        placeholder="+9936XXXXXXX"
+                        value={phone}
+                        onChange={(event) => setPhone(event.target.value)}
+                        autoComplete="tel"
+                        required
+                      />
+                    </label>
+
+                    <label className="auth-field">
+                      Açar söz
+
+                      <input
+                        type="password"
+                        placeholder="Iň azyndan 6 belgi"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        minLength={6}
+                        required
+                      />
+                    </label>
+
+                    {authError && (
+                      <p className="auth-error">{authError}</p>
+                    )}
+
+                    <button
+                      type="submit"
+                      className="primary-button auth-submit"
+                      disabled={authLoading}
+                    >
+                      {authLoading ? 'Garaşyň...' : authMode === 'register' ? 'Hasap döret' : 'Giriş'}
+                    </button>
+                  </form>
+
+                  <p className="auth-switch">
+                    {authMode === 'register'
+                      ? 'Hasabyňyz barmy?'
+                      : 'Täze ulanyjy?'}
+
+                    <button
+                      onClick={() => {
+                        setAuthError('')
+                        setAuthMode(
+                          authMode === 'register' ? 'login' : 'register'
+                        )
+                      }}
+                    >
+                      {authMode === 'register'
+                        ? ' Giriş'
+                        : ' Hasaba al'}
+                    </button>
+                  </p>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Bottom banner */}
+        <section className="bottom-banner" id="about">
+          <div>
+            <h2>GuArKa bilen söwda et!</h2>
+            <p>
+              Oýun bazaryna goşul we täze mümkinçilikleri aç.
+            </p>
+          </div>
+
+          <button className="primary-button">
+            Başla →
+          </button>
+        </section>
+      </main>
+
+      <footer>
+        <a className="logo" href="#">
+          GuAr<span>Ka</span>
+        </a>
+
+        <p>© 2026 GuArKa. Ähli hukuklar goralan.</p>
+      </footer>
+    </div>
+  )
+}
+
+export default App
