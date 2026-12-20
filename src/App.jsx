@@ -1221,67 +1221,69 @@ function App() {
   return (
     <div className="app">
       <header className="navbar">
-        <a className="logo" href="#">GuAr<span>Ka</span></a>
+        <div className="navbar-topline">
+          <a className="logo" href="#">GuAr<span>Ka</span></a>
+
+          <div className="nav-actions">
+            {user ? (
+              <>
+                <button
+                  className="login"
+                  onClick={() => setAuthMode('account')}
+                >
+                  👤 {user.name} {unreadTotal > 0 && <span style={{ display: 'inline-block', marginLeft: 6, padding: '2px 7px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 11 }}>{unreadTotal}</span>}
+                </button>
+
+                {user.isAdmin && (
+                  <button
+                    className="login"
+                    onClick={() => setAuthMode('admin')}
+                  >
+                    🛡️ Admin paneli
+                  </button>
+                )}
+
+                <button
+                  className="login"
+                  onClick={() => setAuthMode('seller')}
+                >
+                  🏪 Satyjy bol
+                </button>
+
+                <button
+                  className="primary-button"
+                  onClick={logout}
+                >
+                  Çykmak
+                </button>
+              </>
+            ) : (
+              <div className="guest-auth-actions">
+                <button
+                  className="login"
+                  onClick={() => setAuthMode('login')}
+                >
+                  Giriş
+                </button>
+
+                <button
+                  className="primary-button"
+                  onClick={() => setAuthMode('register')}
+                >
+                  Agza bol
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
 
         <nav className="site-links" aria-label="Esasy menýu">
           <a href="#games">Oýunlar</a>
           <a href="#products">Harytlar</a>
           <a href="#about">Biz barada</a>
-        </nav>
-
-        <div className="nav-actions">
-          {user ? (
-            <>
-              <button
-                className="login"
-                onClick={() => setAuthMode('account')}
-              >
-                👤 {user.name} {unreadTotal > 0 && <span style={{ display: 'inline-block', marginLeft: 6, padding: '2px 7px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 11 }}>{unreadTotal}</span>}
-              </button>
-
-              {user.isAdmin && (
-                <button
-                  className="login"
-                  onClick={() => setAuthMode('admin')}
-                >
-                  🛡️ Admin paneli
-                </button>
-              )}
-
-              <button
-                className="login"
-                onClick={() => setAuthMode('seller')}
-              >
-                🏪 Satyjy bol
-              </button>
-
-              <button
-                className="primary-button"
-                onClick={logout}
-              >
-                Çykmak
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                className="login"
-                onClick={() => setAuthMode('login')}
-              >
-                Giriş
-              </button>
-
-              <button
-                className="primary-button"
-                onClick={() => setAuthMode('register')}
-              >
-                Agza bol
-              </button>
-            </>
-          )}
           <button type="button" className="secondary-button support-nav-button" onClick={() => openSupport(null, 'buyer')}>🎧 Kömek merkezi</button>
           {user?.isSupportOperator && <button type="button" className="secondary-button support-nav-button" onClick={() => openSupport(null, 'buyer')}>Operator paneli</button>}
-        </div>
+        </nav>
       </header>
 
       <main>
