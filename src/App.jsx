@@ -12,6 +12,95 @@ const games = [
 
 const categories = ['Ählisi', 'Hasaplar', 'Walýuta', 'Predmetler', 'Sowgatlar']
 
+function PromoCarousel() {
+  const slides = [
+    {
+      eyebrow: '✦ GuArKa — SANLY OÝUN BAZARY',
+      title: 'Oýun dünýäsi',
+      accent: 'bir ýerde.',
+      description: 'Oýun hasaplaryny, walýutany we sanly sowgatlary bir meýdançada tapyň.',
+      action: 'Harytlara geç',
+      href: '#products',
+      icon: '🎮',
+      theme: 'blue',
+    },
+    {
+      eyebrow: '⚡ TÄZE MÜMKINÇILIKLER',
+      title: 'Halaýan oýnuň',
+      accent: 'üçin hemme zat.',
+      description: 'Counter-Strike 2, PUBG Mobile, Valorant we beýleki oýunlar üçin harytlar.',
+      action: 'Oýunlary gör',
+      href: '#games',
+      icon: '⚡',
+      theme: 'purple',
+    },
+    {
+      eyebrow: '🛡️ AMAN WE AMATLY SÖWDA',
+      title: 'Satyn al we sat',
+      accent: 'amatly şertlerde.',
+      description: 'GuArKa-da öz harytlaryňy ýerleşdir we alyjylar bilen habarlaş.',
+      action: 'Söwda etmäge başla',
+      href: '#products',
+      icon: '🛡️',
+      theme: 'green',
+    },
+    {
+      eyebrow: '🚀 GuArKa BILEN',
+      title: 'Oýun tejribäňi',
+      accent: 'täze derejä çykar.',
+      description: 'Sanly bazary öwren, gerekli harydyňy tap we täze mümkinçilikleri aç.',
+      action: 'GuArKa-ny öwren',
+      href: '#about',
+      icon: '🚀',
+      theme: 'gold',
+    },
+  ]
+  const [activeSlide, setActiveSlide] = useState(0)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveSlide((current) => (current + 1) % slides.length)
+    }, 2500)
+    return () => window.clearInterval(timer)
+  }, [slides.length])
+
+  return (
+    <section className="promo-carousel" aria-label="GuArKa täzelikleri">
+      {slides.map((slide, index) => (
+        <article
+          key={slide.theme}
+          className={`promo-slide promo-${slide.theme}${index === activeSlide ? ' is-active' : ''}`}
+          aria-hidden={index !== activeSlide}
+        >
+          <div className="promo-copy">
+            <span className="promo-eyebrow">{slide.eyebrow}</span>
+            <h1>{slide.title} <span>{slide.accent}</span></h1>
+            <p>{slide.description}</p>
+            <a className="primary-button" href={slide.href}>{slide.action} →</a>
+          </div>
+          <div className="promo-art" aria-hidden="true">
+            <span>{slide.icon}</span>
+            <i />
+            <b />
+          </div>
+        </article>
+      ))}
+      <div className="promo-controls" aria-label="Banner saýlamak">
+        {slides.map((slide, index) => (
+          <button
+            key={slide.theme}
+            type="button"
+            className={index === activeSlide ? 'active' : ''}
+            aria-label={`${index + 1}-nji banner`}
+            aria-pressed={index === activeSlide}
+            onClick={() => setActiveSlide(index)}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function App() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Ählisi')
@@ -817,54 +906,7 @@ function App() {
       </header>
 
       <main>
-        {/* Hero section */}
-        <section className="hero">
-          <div className="hero-content">
-            <span className="eyebrow">✦ SANLY OÝUN BAZARY</span>
-
-            <h1>
-              Oýun dünýäsi <span>bir ýerde.</span>
-            </h1>
-
-            <p>
-              GuArKa — oýun hasaplaryny, sanly harytlary
-              we oýun içindäki zatlary satyn almak hem-de
-              satmak üçin täze meýdança.
-            </p>
-
-            <div className="hero-buttons">
-              <a className="primary-button" href="#products">
-                Söwda etmäge başla →
-              </a>
-
-              <a className="secondary-button" href="#games">
-                Oýunlary gör
-              </a>
-            </div>
-
-            <div className="stats">
-              <div>
-                <strong>24/7</strong>
-                <small>Elýeterli bazar</small>
-              </div>
-
-              <div>
-                <strong>TMT</strong>
-                <small>Bahalar</small>
-              </div>
-
-              <div>
-                <strong>100%</strong>
-                <small>Sanly söwda</small>
-              </div>
-            </div>
-          </div>
-
-          <div className="hero-visual">
-            <div className="visual-circle">🎮</div>
-            <span>PLAY • TRADE • WIN</span>
-          </div>
-        </section>
+        <PromoCarousel />
 
         {/* Games section */}
         <section className="section" id="games">
