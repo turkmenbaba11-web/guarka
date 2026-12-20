@@ -4,13 +4,84 @@ import { supabase } from './lib/supabase'
 import './App.css'
 
 const games = [
-  { name: 'Counter-Strike 2', color: 'cs', image: 'https://shadow.tech/app/uploads/2024/12/COUNTERSTRIKE2_KEYART-min.jpg' },
-  { name: 'PUBG Mobile', color: 'pubg', image: 'https://cdn.neowin.com/news/images/uploaded/2020/08/1598292310_pubgmoile.jpg' },
-  { name: 'Valorant', color: 'valorant', image: 'https://s3.eu-west-3.amazonaws.com/dexertoes-assets-production-7d0f29e6/uploads/2020/04/16172911/tier-list-agentes-valorant.jpg' },
-  { name: 'Fortnite', color: 'fortnite', image: 'https://cdn1.epicgames.com/offer/fn/FNBR_37-00_C6S4_EGS_Launcher_KeyArt_FNLogo_Carousel_PDP_2560x1440_logo_2560x1440-04348f5d3d52391f572e8c1050ddc737' },
+  { name: 'Counter-Strike 2', domain: 'counter-strike.net', emoji: '🎯', color: '#25354d' },
+  { name: 'PUBG Mobile', domain: 'pubgmobile.com', emoji: '🪖', color: '#8a6c38' },
+  { name: 'Valorant', domain: 'playvalorant.com', emoji: '⚔️', color: '#5d2333' },
+  { name: 'Fortnite', domain: 'fortnite.com', emoji: '🪂', color: '#4230a5' },
+  { name: 'GTA 6', domain: 'rockstargames.com', emoji: '🚘', color: '#823a9a' },
+  { name: 'GTA 5 Online', domain: 'rockstargames.com', emoji: '🚗', color: '#385a83' },
+  { name: 'Roblox', domain: 'roblox.com', emoji: '⬜', color: '#27394d' },
+  { name: 'Minecraft', domain: 'minecraft.net', emoji: '🧱', color: '#47733e' },
+  { name: 'Dota 2', domain: 'dota2.com', emoji: '🛡️', color: '#823d32' },
+  { name: 'Standoff 2', domain: 'standoff2.com', emoji: '🔫', color: '#43526d' },
+  { name: 'Brawl Stars', domain: 'supercell.com', emoji: '⭐', color: '#a35c22' },
+  { name: 'Genshin Impact', domain: 'genshin.hoyoverse.com', emoji: '✨', color: '#537aa4' },
+  { name: 'Rust', domain: 'rust.facepunch.com', emoji: '☢️', color: '#74553d' },
+  { name: 'EA Sports FC', domain: 'ea.com', emoji: '⚽', color: '#315b43' },
+  { name: 'Call of Duty Mobile', domain: 'callofduty.com', emoji: '🎖️', color: '#4d5a48' },
+]
+
+const apps = [
+  { name: 'ChatGPT', domain: 'chatgpt.com', emoji: '✳️', color: '#087e70' },
+  { name: 'TikTok', domain: 'tiktok.com', emoji: '♪', color: '#20202b' },
+  { name: 'Telegram', domain: 'telegram.org', emoji: '➤', color: '#168cc4' },
+  { name: 'Steam', domain: 'store.steampowered.com', emoji: '⚙️', color: '#24466a' },
+  { name: 'Discord', domain: 'discord.com', emoji: '🎮', color: '#5865f2' },
+  { name: 'Spotify', domain: 'spotify.com', emoji: '♫', color: '#147b42' },
+  { name: 'YouTube', domain: 'youtube.com', emoji: '▶️', color: '#b9232b' },
+  { name: 'PlayStation', domain: 'playstation.com', emoji: '🎮', color: '#124c9b' },
+  { name: 'Xbox', domain: 'xbox.com', emoji: '✕', color: '#18743c' },
+  { name: 'Google Play', domain: 'play.google.com', emoji: '▶️', color: '#4269a8' },
+  { name: 'Apple', domain: 'apple.com', emoji: '●', color: '#555b68' },
+  { name: 'Netflix', domain: 'netflix.com', emoji: 'N', color: '#9e1d26' },
+  { name: 'Claude', domain: 'claude.ai', emoji: '✴️', color: '#9b6549' },
+  { name: 'Gemini', domain: 'gemini.google.com', emoji: '✦', color: '#386cb0' },
+  { name: 'CapCut', domain: 'capcut.com', emoji: '剪', color: '#444b59' },
 ]
 
 const categories = ['Ählisi', 'Hasaplar', 'Walýuta', 'Predmetler', 'Sowgatlar']
+
+function CatalogTile({ item, onChoose }) {
+  const [imageFailed, setImageFailed] = useState(false)
+
+  return (
+    <button type="button" className="catalog-tile" onClick={() => onChoose(item.name)} aria-label={item.name + ' harytlaryny görmek'}>
+      <span className="catalog-tile-art" style={{ '--tile-color': item.color }}>
+        {!imageFailed ? (
+          <img
+            src={`https://www.google.com/s2/favicons?domain=${item.domain}&sz=128`}
+            alt=""
+            loading="lazy"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <span className="catalog-tile-fallback">{item.emoji}</span>
+        )}
+        <span className="catalog-tile-shine" />
+      </span>
+      <span className="catalog-tile-name">{item.name}</span>
+    </button>
+  )
+}
+
+function CatalogRail({ id, title, description, items, onChoose }) {
+  return (
+    <section className="section catalog-rail-section" id={id}>
+      <div className="section-heading">
+        <div>
+          <h2>{title}</h2>
+          <p>{description}</p>
+        </div>
+        <span className="view-all">{items.length} {id === 'games' ? 'oýun' : 'programma'}</span>
+      </div>
+      <div className="catalog-rail">
+        {items.map((item) => (
+          <CatalogTile key={item.name} item={item} onChoose={onChoose} />
+        ))}
+      </div>
+    </section>
+  )
+}
 
 function PromoCarousel() {
   const slides = [
@@ -1289,37 +1360,29 @@ function App() {
       <main>
         <PromoCarousel />
 
-        {/* Games section */}
-        <section className="section" id="games">
-          <div className="section-heading">
-            <div>
-              <h2>Meşhur oýunlar</h2>
-              <p>Özüňe gerek bolan oýny saýla</p>
-            </div>
-          </div>
+        <CatalogRail
+          id="games"
+          title="Meşhur oýunlar"
+          description="Özüňe gerek bolan oýny saýla"
+          items={games}
+          onChoose={(name) => {
+            setSearch(name)
+            setCategory('Ählisi')
+            document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
+          }}
+        />
 
-          <div className="game-grid">
-            {games.map((game) => (
-              <article
-                className={`game-card ${game.color}`}
-                key={game.name}
-                onClick={() => {
-                  setSearch(game.name)
-                  setCategory('Ählisi')
-                  document.getElementById('products')?.scrollIntoView()
-                }}
-              >
-                <img className="game-cover" src={game.image} alt={game.name} loading="lazy" />
-                <div className="game-card-shade" />
-                <div className="game-card-copy">
-                  <h3>{game.name}</h3>
-                  <p>Harytlary gör</p>
-                </div>
-                <span className="card-arrow">↗</span>
-              </article>
-            ))}
-          </div>
-        </section>
+        <CatalogRail
+          id="apps"
+          title="Meşhur programmalar"
+          description="Gerekli programmaňy saýla"
+          items={apps}
+          onChoose={(name) => {
+            setSearch(name)
+            setCategory('Ählisi')
+            document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
+          }}
+        />
 
         {/* Products section */}
         <section className="section" id="products">
@@ -1689,10 +1752,12 @@ function App() {
                         value={productGame}
                         onChange={(event) => setProductGame(event.target.value)}
                       >
-                        <option>Counter-Strike 2</option>
-                        <option>PUBG Mobile</option>
-                        <option>Valorant</option>
-                        <option>Fortnite</option>
+                        <optgroup label="Oýunlar">
+                          {games.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+                        </optgroup>
+                        <optgroup label="Programmalar">
+                          {apps.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+                        </optgroup>
                         <option>Başga</option>
                       </select>
                     </label>
