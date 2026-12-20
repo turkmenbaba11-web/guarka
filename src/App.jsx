@@ -150,7 +150,10 @@ function PromoCarousel() {
             <a className="primary-button" href={slide.href}>{slide.action} →</a>
           </div>
           <div className="promo-art" aria-hidden="true">
-            <span>{slide.icon}</span>
+            <span className="promo-art-main">{slide.icon}</span>
+            <span className="promo-art-token promo-art-token-one">🎮</span>
+            <span className="promo-art-token promo-art-token-two">⚡</span>
+            <span className="promo-art-token promo-art-token-three">🏆</span>
             <i />
             <b />
           </div>
@@ -582,6 +585,34 @@ function PasswordRecoveryDialog({ initialPhone, onClose }) {
         )}
       </section>
     </div>
+  )
+}
+
+function MobileBottomNav({ onHome, onSearch, onOrders, onSupport, onProfile, unreadTotal = 0 }) {
+  return (
+    <nav className="mobile-bottom-nav" aria-label="Sahypa nawigasiýasy">
+      <button type="button" className="mobile-bottom-item active" onClick={onHome}>
+        <span className="mobile-bottom-icon">⌂</span>
+        <span>Baş sahypa</span>
+      </button>
+      <button type="button" className="mobile-bottom-item" onClick={onSearch}>
+        <span className="mobile-bottom-icon">⌕</span>
+        <span>Gözle</span>
+      </button>
+      <button type="button" className="mobile-bottom-item" onClick={onOrders}>
+        <span className="mobile-bottom-icon">▣</span>
+        <span>Sargytlar</span>
+        {unreadTotal > 0 && <span className="mobile-bottom-badge">{unreadTotal > 9 ? '9+' : unreadTotal}</span>}
+      </button>
+      <button type="button" className="mobile-bottom-item" onClick={onSupport}>
+        <span className="mobile-bottom-icon">♧</span>
+        <span>Goldaw</span>
+      </button>
+      <button type="button" className="mobile-bottom-item" onClick={onProfile}>
+        <span className="mobile-bottom-icon">●</span>
+        <span>Profil</span>
+      </button>
+    </nav>
   )
 }
 
@@ -1291,9 +1322,12 @@ function App() {
 
   return (
     <div className="app">
-      <header className="navbar">
+      <header className="navbar" id="top">
         <div className="navbar-topline">
-          <a className="logo" href="#">GuAr<span>Ka</span></a>
+          <div className="brand-lockup">
+            <a className="logo" href="#">GuAr<span>Ka</span></a>
+            <small>Oýunlar · Harytlar · Sanly hyzmatlar</small>
+          </div>
 
           <div className="nav-actions">
             {user ? (
@@ -1349,12 +1383,26 @@ function App() {
         </div>
 
         <nav className="site-links" aria-label="Esasy menýu">
-          <a href="#games">Oýunlar</a>
-          <a href="#products">Harytlar</a>
-          <a href="#about">Biz barada</a>
-          <button type="button" className="secondary-button support-nav-button" onClick={() => openSupport(null, 'buyer')}>🎧 Kömek merkezi</button>
-          {user?.isSupportOperator && <button type="button" className="secondary-button support-nav-button" onClick={() => openSupport(null, 'buyer')}>Operator paneli</button>}
+          <a href="#games"><span>🎮</span> Oýunlar</a>
+          <a href="#products"><span>🛒</span> Harytlar</a>
+          <a href="#about"><span>ⓘ</span> Biz barada</a>
         </nav>
+
+        <div className="header-search-wrap">
+          <span aria-hidden="true">⌕</span>
+          <input
+            id="top-search"
+            type="search"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
+            }}
+            placeholder="Oýunlary we programmalary gözle..."
+            aria-label="Oýunlary we programmalary gözle"
+          />
+          <button type="button" aria-label="Kataloga geç" onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>☷</button>
+        </div>
       </header>
 
       <main>
@@ -1398,6 +1446,7 @@ function App() {
           </div>
 
           <input
+            id="catalog-search"
             className="product-search"
             type="search"
             placeholder="Oýun ýa-da haryt gözle..."
@@ -2126,6 +2175,18 @@ function App() {
           onClose={() => { setSupportOpen(false); setSupportInitialOrder(null) }}
         />
       )}
+
+      <MobileBottomNav
+        unreadTotal={unreadTotal}
+        onHome={() => document.getElementById('top')?.scrollIntoView({ behavior: 'smooth' })}
+        onSearch={() => {
+          document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
+          document.getElementById('catalog-search')?.focus()
+        }}
+        onOrders={() => setAuthMode(user ? 'account' : 'login')}
+        onSupport={() => openSupport(null, 'buyer')}
+        onProfile={() => setAuthMode(user ? 'account' : 'login')}
+      />
 
       <footer>
         <a className="logo" href="#">
