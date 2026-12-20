@@ -519,3 +519,209 @@
 @media(prefers-reduced-motion:reduce){
   .catalog-tile{transition:none}
 }
+
+
+/* GuArKa home screen refresh: compact brand, segmented tabs and integrated search */
+.navbar{
+  height:auto;
+  min-height:0;
+  padding:13px max(22px,calc((100vw - 1180px)/2)) 15px;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  gap:12px;
+  position:sticky;
+  top:0;
+  z-index:30;
+  background:rgba(6,12,27,.95);
+  border-bottom:1px solid #1b2b48;
+  box-shadow:0 10px 28px #0003;
+}
+.navbar-topline{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px}
+.brand-lockup{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.brand-lockup .logo{font-size:29px;line-height:1;letter-spacing:-1.6px}
+.brand-lockup small{font-size:10px;color:#91a9cd;letter-spacing:.25px}
+.navbar-topline .nav-actions{margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.guest-auth-actions{display:flex;align-items:center;gap:8px}
+.guest-auth-actions .login{
+  min-height:40px;padding:8px 15px;border:1px solid #355078;border-radius:12px;
+  background:linear-gradient(145deg,#14213a,#0b1528);color:#e1edff;font-size:13px;font-weight:800;
+}
+.guest-auth-actions .primary-button{min-height:40px;padding:8px 16px;border-radius:12px;font-size:13px}
+.navbar .site-links{
+  width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:center;gap:8px;padding:5px;border:1px solid #263c61;border-radius:18px;
+  background:linear-gradient(110deg,#0d1930,#101d36 60%,#0b1528);
+}
+.navbar .site-links a{
+  min-height:43px;display:flex;align-items:center;justify-content:center;gap:8px;
+  padding:8px 12px;border:1px solid transparent;border-radius:13px;
+  background:transparent;color:#d4e4ff;font-size:13px;font-weight:800;white-space:nowrap;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.navbar .site-links a:first-child{background:linear-gradient(110deg,#1765e8,#258dff);border-color:#5aaeff;color:#fff;box-shadow:0 5px 18px #1675ff44}
+.navbar .site-links a:hover{background:#1b3153;border-color:#416a9d}
+.navbar .site-links a:first-child:hover{background:linear-gradient(110deg,#1d72f7,#36a0ff)}
+.navbar .site-links a span{font-size:17px}
+.header-search-wrap{
+  width:100%;height:47px;display:flex;align-items:center;gap:10px;padding:0 13px;
+  border:1px solid #2b4268;border-radius:14px;background:linear-gradient(110deg,#17253d,#111d33);
+  box-shadow:inset 0 1px 0 #ffffff08;
+}
+.header-search-wrap>span{font-size:27px;line-height:1;color:#8db9ed}
+.header-search-wrap input{
+  flex:1;min-width:0;height:100%;border:0!important;outline:0!important;box-shadow:none!important;
+  background:transparent;color:#f1f6ff;font-size:14px;
+}
+.header-search-wrap input::placeholder{color:#879ab9}
+.header-search-wrap button{
+  width:33px;height:33px;border:1px solid #334d72;border-radius:10px;background:#102441;
+  color:#bfe4ff;font-size:19px;display:grid;place-items:center;
+}
+
+/* Richer hero banner and game-inspired floating icons */
+.promo-carousel{height:320px;margin:20px auto 10px}
+.promo-slide{
+  padding:32px 38px 56px;
+  border-radius:23px;
+  border-color:#24568c;
+  background:
+    radial-gradient(circle at 75% 42%,#1e70d455,transparent 35%),
+    linear-gradient(115deg,#071d43 0%,#10182d 57%,#17102d 100%);
+}
+.promo-slide:after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background:linear-gradient(130deg,transparent 43%,#287bff16 44%,transparent 68%),
+    radial-gradient(circle at 83% 18%,#6a4aff24,transparent 26%);
+}
+.promo-purple{background:radial-gradient(circle at 75% 45%,#7d48e044,transparent 34%),linear-gradient(115deg,#201044,#10182d 72%)}
+.promo-green{background:radial-gradient(circle at 75% 45%,#13bb8a35,transparent 34%),linear-gradient(115deg,#0b3d3c,#10182d 72%)}
+.promo-gold{background:radial-gradient(circle at 75% 45%,#e0a63235,transparent 34%),linear-gradient(115deg,#483319,#171b2b 72%)}
+.promo-copy{max-width:58%}
+.promo-copy h1{font-size:clamp(34px,4vw,48px);line-height:1.04;margin:14px 0 10px}
+.promo-copy p{font-size:14px;max-width:470px}
+.promo-art{
+  width:235px;height:235px;flex:none;z-index:1;
+  border:1px solid #8bcfff40;
+  background:radial-gradient(circle,#3f9cff48 0,#1d4c8f20 42%,transparent 70%);
+  box-shadow:0 0 55px #167bff24,inset 0 0 35px #8bd9ff12;
+}
+.promo-art-main{font-size:88px!important;filter:drop-shadow(0 12px 24px #000a)}
+.promo-art-token{
+  position:absolute;display:grid;place-items:center;width:52px;height:52px;
+  border-radius:15px;border:1px solid #a4dfff77;background:linear-gradient(145deg,#153f74dd,#111a31ee);
+  box-shadow:0 9px 22px #0008;font-size:25px!important;
+}
+.promo-art-token-one{left:-10px;top:24px;transform:rotate(-12deg)}
+.promo-art-token-two{right:-13px;top:45px;transform:rotate(12deg)}
+.promo-art-token-three{right:18px;bottom:-6px;transform:rotate(-9deg)}
+.promo-controls{bottom:15px}
+.promo-controls button{width:8px;height:8px}
+.promo-controls button.active{width:24px}
+
+/* Game and app icon grid */
+.catalog-rail-section{padding:18px 22px 22px}
+.catalog-rail-section .section-heading{align-items:center;margin-bottom:12px}
+.catalog-rail-section .section-heading h2{font-size:24px}
+.catalog-rail-section .section-heading p{font-size:13px}
+.catalog-rail-section .view-all{font-size:12px;white-space:nowrap}
+.catalog-rail{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:15px 12px;
+  width:100%;overflow:visible;padding:3px 0 5px;scroll-snap-type:none;
+}
+.catalog-tile{width:100%;min-width:0;flex:none;gap:7px}
+.catalog-tile-art{
+  width:100%;max-width:104px;aspect-ratio:1/1;height:auto;
+  border-radius:19px;border:1px solid #ffffff2b;
+  box-shadow:0 9px 22px #0006,inset 0 1px 0 #ffffff40;
+}
+.catalog-tile-art img{width:65%;height:65%;max-width:65%;max-height:65%;object-fit:contain;border-radius:11px}
+.catalog-tile-fallback{font-size:clamp(30px,4vw,44px)}
+.catalog-tile-name{font-size:12px;line-height:1.25;min-height:30px;color:#dce8fc}
+
+/* Floating mobile navigation */
+.mobile-bottom-nav{display:none}
+@media(min-width:621px){
+  .promo-carousel{height:340px}
+}
+@media(max-width:900px){
+  .navbar{padding-left:18px;padding-right:18px}
+  .catalog-rail{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:620px){
+  .navbar{padding:10px 14px 12px;gap:9px}
+  .navbar-topline{min-height:40px;gap:8px}
+  .brand-lockup .logo{font-size:25px}
+  .brand-lockup small{font-size:8px}
+  .navbar-topline .nav-actions{flex-wrap:nowrap;gap:6px}
+  .guest-auth-actions{gap:6px}
+  .guest-auth-actions .login{min-height:38px;padding:7px 11px;font-size:12px;border-radius:11px}
+  .guest-auth-actions .primary-button{min-height:38px;padding:7px 12px;font-size:12px;border-radius:11px}
+  .navbar .site-links{gap:5px;padding:4px;border-radius:14px}
+  .navbar .site-links a{min-height:39px;padding:7px 4px;gap:5px;border-radius:10px;font-size:11px}
+  .navbar .site-links a span{font-size:14px}
+  .header-search-wrap{height:42px;padding:0 10px;gap:8px;border-radius:12px}
+  .header-search-wrap>span{font-size:24px}
+  .header-search-wrap input{font-size:12px}
+  .header-search-wrap button{width:29px;height:29px;font-size:17px}
+  .promo-carousel{height:255px;margin:14px auto 7px;padding:0 12px}
+  .promo-slide{inset:0 12px;padding:20px 16px 48px;gap:5px;border-radius:18px}
+  .promo-copy{max-width:68%;min-width:0}
+  .promo-eyebrow{font-size:9px;padding:5px 8px;letter-spacing:.25px}
+  .promo-copy h1{font-size:clamp(25px,7vw,32px);line-height:1.02;letter-spacing:-.8px;margin:12px 0 8px}
+  .promo-copy p{font-size:11px;line-height:1.42;max-width:100%;margin-bottom:13px}
+  .promo-slide .primary-button{padding:8px 10px;font-size:11px;border-radius:10px}
+  .promo-art{width:105px;height:105px;margin-top:8px;align-self:center}
+  .promo-art-main{font-size:42px!important}
+  .promo-art-token{width:31px;height:31px;border-radius:10px;font-size:15px!important}
+  .promo-art-token-one{left:-4px;top:11px}
+  .promo-art-token-two{right:-4px;top:17px}
+  .promo-art-token-three{right:7px;bottom:0}
+  .promo-art i{inset:5px}
+  .promo-art b{inset:-6px}
+  .promo-controls{bottom:10px;gap:6px}
+  .promo-controls button{width:6px;height:6px}
+  .promo-controls button.active{width:20px}
+  .catalog-rail-section{padding:15px 14px 17px}
+  .catalog-rail-section .section-heading{margin-bottom:10px}
+  .catalog-rail-section .section-heading h2{font-size:20px}
+  .catalog-rail-section .section-heading p{font-size:11px}
+  .catalog-rail-section .view-all{font-size:10px}
+  .catalog-rail{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
+  .catalog-tile{gap:5px}
+  .catalog-tile-art{width:min(100%,78px);border-radius:16px}
+  .catalog-tile-name{font-size:10px;min-height:25px}
+  .mobile-bottom-nav{
+    position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+    z-index:40;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;
+    padding:8px 7px 7px;border:1px solid #ffffffa6;border-radius:25px;
+    background:rgba(245,249,255,.92);color:#697993;
+    box-shadow:0 12px 36px #0005,inset 0 1px 0 #fff;backdrop-filter:blur(20px);
+  }
+  .mobile-bottom-item{
+    position:relative;min-width:0;min-height:54px;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:1px;padding:2px 0;border:0;
+    border-radius:15px;background:transparent;color:#71819b;font-size:9px;font-weight:750;
+    white-space:nowrap;
+  }
+  .mobile-bottom-item.active{color:#168bff;background:#e1f0ff}
+  .mobile-bottom-icon{font-size:23px;line-height:1.05;font-weight:700}
+  .mobile-bottom-badge{
+    position:absolute;top:0;right:7px;min-width:15px;height:15px;padding:0 4px;
+    display:grid;place-items:center;border-radius:99px;background:#ed4562;color:#fff;
+    font-size:9px;font-weight:900;
+  }
+  .app{padding-bottom:85px}
+  footer{padding-bottom:100px}
+  .bottom-banner{margin-bottom:25px}
+}
+@media(max-width:360px){
+  .navbar{padding-left:10px;padding-right:10px}
+  .brand-lockup .logo{font-size:23px}
+  .guest-auth-actions .login{padding:6px 9px}
+  .guest-auth-actions .primary-button{padding:6px 10px}
+  .catalog-rail{gap:10px 6px}
+  .catalog-tile-name{font-size:9px}
+  .mobile-bottom-nav{left:6px;right:6px;padding-left:4px;padding-right:4px}
+  .mobile-bottom-item{font-size:8px}
+}
