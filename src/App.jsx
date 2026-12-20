@@ -1045,7 +1045,7 @@ function App() {
       <header className="navbar">
         <a className="logo" href="#">GuAr<span>Ka</span></a>
 
-        <nav>
+        <nav className="site-links" aria-label="Esasy menýu">
           <a href="#games">Oýunlar</a>
           <a href="#products">Harytlar</a>
           <a href="#about">Biz barada</a>
