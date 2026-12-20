@@ -101,10 +101,277 @@ function PromoCarousel() {
   )
 }
 
+
+function SupportCenter({ user, isOperator, initialOrder, initialType, onClose }) {
+  const [conversations, setConversations] = useState([])
+  const [activeConversation, setActiveConversation] = useState(null)
+  const [messages, setMessages] = useState([])
+  const [requesterType, setRequesterType] = useState(initialType || 'buyer')
+  const [subject, setSubject] = useState(initialOrder ? 'Sargyt boýunça kömek: ' + initialOrder.product_name : '')
+  const [openingMessage, setOpeningMessage] = useState(initialOrder ? 'Şu sargyt boýunça kömek gerek: ' + initialOrder.product_name : '')
+  const [draft, setDraft] = useState('')
+  const [showNew, setShowNew] = useState(Boolean(initialOrder))
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+
+  const conversationFields = 'id, user_id, requester_type, subject, related_order_id, status, assigned_operator_id, created_at'
+
+  useEffect(() => {
+    let alive = true
+    async function refreshConversations() {
+      let query = supabase.from('support_conversations')
+        .select(conversationFields)
+        .order('created_at', { ascending: false })
+        .limit(100)
+      if (!isOperator) query = query.eq('user_id', user.id)
+      const { data, error: loadError } = await query
+      if (!alive) return
+      if (loadError) setError('Goldaw ýüz tutmalaryny ýükläp bolmady: ' + loadError.message)
+      else setConversations(data || [])
+      setLoading(false)
+    }
+    refreshConversations()
+    const channel = supabase.channel('support-inbox-' + user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'support_conversations' }, refreshConversations)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'support_messages' }, refreshConversations)
+      .subscribe()
+    return () => {
+      alive = false
+      supabase.removeChannel(channel)
+    }
+  }, [user.id, isOperator])
+
+  useEffect(() => {
+    if (!activeConversation?.id) {
+      setMessages([])
+      return
+    }
+    let alive = true
+    async function loadMessages() {
+      const { data, error: loadError } = await supabase.from('support_messages')
+        .select('id, conversation_id, sender_id, body, created_at')
+        .eq('conversation_id', activeConversation.id)
+        .order('created_at', { ascending: true })
+      if (!alive) return
+      if (loadError) setError('Hatlary ýükläp bolmady: ' + loadError.message)
+      else setMessages(data || [])
+    }
+    loadMessages()
+    const channel = supabase.channel('support-chat-' + activeConversation.id)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'support_messages',
+        filter: 'conversation_id=eq.' + activeConversation.id,
+      }, (payload) => {
+        setMessages((current) => current.some((item) => item.id === payload.new.id) ? current : [...current, payload.new])
+      })
+      .subscribe()
+    return () => {
+      alive = false
+      supabase.removeChannel(channel)
+    }
+  }, [activeConversation?.id])
+
+  async function createConversation(event) {
+    event.preventDefault()
+    const cleanSubject = subject.trim()
+    const firstMessage = openingMessage.trim()
+    if (cleanSubject.length < 3 || firstMessage.length < 5) {
+      setError('Mowzugy we soragyňyzy azyndan 5 harp bilen ýazyň.')
+      return
+    }
+    setSending(true)
+    setError('')
+    const { data: conversation, error: conversationError } = await supabase
+      .from('support_conversations')
+      .insert({
+        user_id: user.id,
+        requester_type: requesterType,
+        subject: cleanSubject,
+        related_order_id: initialOrder?.id || null,
+      })
+      .select(conversationFields)
+      .single()
+    if (conversationError) {
+      setError('Ýüz tutma döredilmedi: ' + conversationError.message)
+      setSending(false)
+      return
+    }
+    const { data: first, error: messageError } = await supabase
+      .from('support_messages')
+      .insert({ conversation_id: conversation.id, sender_id: user.id, body: firstMessage })
+      .select('id, conversation_id, sender_id, body, created_at')
+      .single()
+    setConversations((current) => [conversation, ...current.filter((item) => item.id !== conversation.id)])
+    setActiveConversation(conversation)
+    setShowNew(false)
+    setDraft('')
+    if (messageError) setError('Ýüz tutma döredildi, ýöne ilkinji hat iberilmedi: ' + messageError.message)
+    else setMessages([first])
+    setSending(false)
+  }
+
+  async function sendMessage(event) {
+    event.preventDefault()
+    const body = draft.trim()
+    if (!body || !activeConversation || sending) return
+    setSending(true)
+    setError('')
+    const { data, error: sendError } = await supabase.from('support_messages')
+      .insert({ conversation_id: activeConversation.id, sender_id: user.id, body })
+      .select('id, conversation_id, sender_id, body, created_at')
+      .single()
+    if (sendError) setError('Hat iberilmedi: ' + sendError.message)
+    else {
+      setMessages((current) => current.some((item) => item.id === data.id) ? current : [...current, data])
+      setDraft('')
+    }
+    setSending(false)
+  }
+
+  async function updateConversation(changes) {
+    if (!activeConversation || !isOperator) return
+    setError('')
+    const { data, error: updateError } = await supabase.from('support_conversations')
+      .update(changes)
+      .eq('id', activeConversation.id)
+      .select(conversationFields)
+      .single()
+    if (updateError) setError('Ýüz tutmanyň ýagdaýy üýtgedilmedi: ' + updateError.message)
+    else {
+      setActiveConversation(data)
+      setConversations((current) => current.map((item) => item.id === data.id ? data : item))
+    }
+  }
+
+  function statusLabel(status) {
+    return status === 'open' ? 'Täze' : status === 'in_progress' ? 'Işlenýär' : 'Ýapyldy'
+  }
+
+  return (
+    <div className="modal-overlay support-overlay" onClick={onClose}>
+      <section className="support-modal" onClick={(event) => event.stopPropagation()}>
+        <header className="support-header">
+          <div>
+            <span className="support-kicker">GuArKa · 24/7</span>
+            <h2>{isOperator ? 'Operator paneli' : 'Goldaw merkezi'}</h2>
+            <p>Goldaw ýüz tutmalary gije-gündiz kabul edilýär. Soragyňyzy şu ýerde ýazyň.</p>
+          </div>
+          <button className="modal-close" type="button" aria-label="Ýap" onClick={onClose}>×</button>
+        </header>
+
+        {error && <p className="auth-error support-error">{error}</p>}
+
+        <div className="support-layout">
+          <aside className="support-sidebar">
+            <button type="button" className="primary-button support-new-button" onClick={() => { setActiveConversation(null); setShowNew(true); setError('') }}>
+              + Täze ýüz tutma
+            </button>
+            <div className="support-list-heading">
+              <strong>{isOperator ? 'Gelýän ýüz tutmalar' : 'Meniň ýüz tutmalarym'}</strong>
+              <span>{conversations.length}</span>
+            </div>
+            {loading ? <p className="auth-description">Ýüklenýär...</p> : conversations.length === 0 ? (
+              <p className="auth-description support-empty-list">Entäk ýüz tutma ýok.</p>
+            ) : conversations.map((item) => (
+              <button
+                type="button"
+                key={item.id}
+                className={'support-thread' + (activeConversation?.id === item.id && !showNew ? ' active' : '')}
+                onClick={() => { setActiveConversation(item); setShowNew(false); setError('') }}
+              >
+                <strong>{item.subject}</strong>
+                <small>{item.requester_type === 'seller' ? 'Satyjy' : 'Alyjy'}{isOperator ? ' · ' + item.user_id.slice(0, 8) : ''}</small>
+                <span className={'support-status support-status-' + item.status}>{statusLabel(item.status)}</span>
+              </button>
+            ))}
+          </aside>
+
+          <div className="support-main">
+            {showNew ? (
+              <form className="support-new-form" onSubmit={createConversation}>
+                <span className="support-kicker">Täze ýüz tutma</span>
+                <h3>Size nähili kömek gerek?</h3>
+                <label className="auth-field">Men kim?
+                  <select value={requesterType} onChange={(event) => setRequesterType(event.target.value)}>
+                    <option value="buyer">Men alyjy</option>
+                    <option value="seller">Men satyjy</option>
+                  </select>
+                </label>
+                <label className="auth-field">Mowzuk
+                  <input value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={120} placeholder="Mesele barada gysgaça" required />
+                </label>
+                {initialOrder && (
+                  <div className="support-order-context">
+                    <strong>Sargyt bilen baglanyşykly</strong>
+                    <span>{initialOrder.product_name} · {initialOrder.price} {initialOrder.currency}</span>
+                  </div>
+                )}
+                <label className="auth-field">Habaryňyz
+                  <textarea value={openingMessage} onChange={(event) => setOpeningMessage(event.target.value)} maxLength={3000} rows={5} placeholder="Soragyňyzy ýa-da meseläňizi düşündiriň..." required />
+                </label>
+                <button className="primary-button auth-submit" type="submit" disabled={sending}>{sending ? 'Iberilýär...' : 'Ýüz tutmany iber'}</button>
+              </form>
+            ) : activeConversation ? (
+              <div className="support-conversation">
+                <div className="support-chat-heading">
+                  <div>
+                    <span className="support-kicker">{activeConversation.requester_type === 'seller' ? 'Satyjy' : 'Alyjy'} · {statusLabel(activeConversation.status)}</span>
+                    <h3>{activeConversation.subject}</h3>
+                    {activeConversation.related_order_id && <small>Sargyt ID: {activeConversation.related_order_id}</small>}
+                  </div>
+                  {isOperator && (
+                    <div className="support-operator-actions">
+                      <button type="button" className="secondary-button" onClick={() => updateConversation({ assigned_operator_id: user.id, status: 'in_progress' })}>
+                        Özüme bellemek
+                      </button>
+                      {activeConversation.status === 'closed' ? (
+                        <button type="button" className="primary-button" onClick={() => updateConversation({ assigned_operator_id: user.id, status: 'in_progress' })}>Gaýtadan aç</button>
+                      ) : (
+                        <button type="button" className="secondary-button" onClick={() => updateConversation({ assigned_operator_id: user.id, status: 'closed' })}>Ýapmak</button>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <div className="support-messages">
+                  {messages.length === 0 ? <p className="auth-description">Ilkinji hat garaşylýar...</p> : messages.map((message) => (
+                    <div key={message.id} className={'support-message' + (message.sender_id === user.id ? ' mine' : ' theirs')}>
+                      <small>{message.sender_id === user.id ? 'Siz' : isOperator ? 'Müşderi' : 'Operator'}</small>
+                      <p>{message.body}</p>
+                      <time>{new Date(message.created_at).toLocaleString()}</time>
+                    </div>
+                  ))}
+                </div>
+                <form className="support-reply-form" onSubmit={sendMessage}>
+                  <textarea value={draft} onChange={(event) => setDraft(event.target.value)} maxLength={3000} rows={2} placeholder={activeConversation.status === 'closed' && !isOperator ? 'Bu ýüz tutma ýapyldy.' : 'Habaryňyzy ýazyň...'} disabled={activeConversation.status === 'closed' && !isOperator} />
+                  <button className="primary-button" type="submit" disabled={!draft.trim() || sending || (activeConversation.status === 'closed' && !isOperator)}>{sending ? '...' : 'Iber'}</button>
+                </form>
+                {activeConversation.status === 'closed' && !isOperator && <p className="auth-description">Täze sorag üçin täze ýüz tutma açyň.</p>}
+              </div>
+            ) : (
+              <div className="support-welcome">
+                <div className="support-welcome-icon">🎧</div>
+                <h3>{isOperator ? 'Operator iş ýeri' : 'GuArKa goldaw merkezi'}</h3>
+                <p>{isOperator ? 'Çep tarapdaky ýüz tutmany saýlaň we alyja ýa-da satyja jogap beriň.' : 'Sorag ýa-da sargyt bilen bagly mesele ýüze çyksa, täze ýüz tutma açyň. Habarlaryňyz şahsy saklanýar.'}</p>
+                <button type="button" className="primary-button" onClick={() => setShowNew(true)}>Täze ýüz tutma aç</button>
+              </div>
+            )}
+          </div>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 function App() {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Ählisi')
   const [selected, setSelected] = useState(null)
+  const [supportOpen, setSupportOpen] = useState(false)
+  const [supportInitialOrder, setSupportInitialOrder] = useState(null)
+  const [supportInitialType, setSupportInitialType] = useState('buyer')
 
   // Products are loaded from the shared Supabase database.
   const [sellerProducts, setSellerProducts] = useState([])
@@ -119,12 +386,6 @@ function App() {
   const [reviewComments, setReviewComments] = useState({})
   const [reviewSubmitting, setReviewSubmitting] = useState('')
   const [notifications, setNotifications] = useState([])
-  const [disputes, setDisputes] = useState([])
-  const [disputeOrder, setDisputeOrder] = useState(null)
-  const [disputeReason, setDisputeReason] = useState('Haryt düşündirişe gabat gelenok')
-  const [disputeDetails, setDisputeDetails] = useState('')
-  const [disputeAdminNotes, setDisputeAdminNotes] = useState({})
-  const [disputeResolutions, setDisputeResolutions] = useState({})
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [orderMessage, setOrderMessage] = useState('')
   const [activeChatOrder, setActiveChatOrder] = useState(null)
@@ -133,15 +394,6 @@ function App() {
   const [chatLoading, setChatLoading] = useState(false)
   const [chatError, setChatError] = useState('')
   const [orderActionLoading, setOrderActionLoading] = useState('')
-
-  async function loadDisputes() {
-    if (!user?.id) { setDisputes([]); return }
-    const { data, error } = await supabase.from('order_disputes')
-      .select('id, order_id, buyer_id, seller_id, reason, details, status, admin_note, resolution, created_at, updated_at')
-      .order('created_at', { ascending: false })
-    if (error) { console.error('GuArKa disputes load error:', error); return }
-    setDisputes(data || [])
-  }
 
   async function openSellerProfile(sellerId) {
     if (!sellerId) return
@@ -280,7 +532,6 @@ function App() {
 
   const unreadTotal = notifications.filter((item) => !item.read_at).length
   const unreadForOrder = (orderId) => notifications.filter((item) => item.order_id === orderId && !item.read_at).length
-  const disputeForOrder = (orderId) => disputes.find((item) => item.order_id === orderId)
 
   async function markOrderNotificationsRead(orderId) {
     const unread = notifications.filter((item) => item.order_id === orderId && !item.read_at)
@@ -313,7 +564,7 @@ function App() {
   }
 
   async function updateOrderStatus(order, nextStatus) {
-    const labels = { accepted: 'kabul etmek', rejected: 'ret etmek', awaiting_confirmation: 'ýerine ýetirildi diýip bellemek', completed: 'tassyklamak', disputed: 'jedel açmak' }
+    const labels = { accepted: 'kabul etmek', rejected: 'ret etmek', awaiting_confirmation: 'ýerine ýetirildi diýip bellemek', completed: 'tassyklamak' }
     if (!window.confirm(`Bu sargydy ${labels[nextStatus]} isleýärsiňizmi?`)) return
     setOrderActionLoading(order.id)
     const updateData = { status: nextStatus, updated_at: new Date().toISOString() }
@@ -331,65 +582,6 @@ function App() {
       await loadOrders()
     }
     setOrderActionLoading('')
-  }
-
-  function openDispute(order) {
-    setDisputeOrder(order)
-    setDisputeReason('Haryt düşündirişe gabat gelenok')
-    setDisputeDetails('')
-    setAuthMode('dispute')
-  }
-
-  async function submitDispute(event) {
-    event.preventDefault()
-    if (!disputeOrder || !user?.id) return
-    const details = disputeDetails.trim()
-    if (details.length < 10) { alert('Meseläni azyndan 10 harp bilen düşündiriň.'); return }
-    setOrderActionLoading(disputeOrder.id)
-    const { error: statusError } = await supabase.from('orders')
-      .update({ status: 'disputed', updated_at: new Date().toISOString() })
-      .eq('id', disputeOrder.id)
-    if (statusError) {
-      alert('Jedel açylmady: ' + statusError.message)
-      setOrderActionLoading('')
-      return
-    }
-    const { error } = await supabase.from('order_disputes').insert({
-      order_id: disputeOrder.id,
-      buyer_id: disputeOrder.buyer_id,
-      seller_id: disputeOrder.seller_id,
-      reason: disputeReason,
-      details,
-      status: 'open',
-    })
-    if (error) {
-      alert('Sargyt jedel ýagdaýyna geçirildi, emma düşündiriş ýazylmady. Admin bilen habarlaşyň: ' + error.message)
-    } else {
-      alert('Jedel üstünlikli açyldy. GuArKa administratory siziň ýüz tutmagyňyza sereder.')
-    }
-    await loadOrders()
-    await loadDisputes()
-    setOrderActionLoading('')
-    setDisputeOrder(null)
-    setAuthMode('account')
-  }
-
-  async function updateDispute(dispute, nextStatus) {
-    const note = (disputeAdminNotes[dispute.id] || '').trim()
-    const resolution = (disputeResolutions[dispute.id] || '').trim()
-    if (nextStatus.startsWith('resolved_') && resolution.length < 5) {
-      alert('Kararyň düşündirişini azyndan 5 harp bilen ýazyň.')
-      return
-    }
-    const { error } = await supabase.from('order_disputes').update({
-      status: nextStatus,
-      admin_note: note || null,
-      resolution: resolution || null,
-      reviewed_by: user.id,
-      updated_at: new Date().toISOString(),
-    }).eq('id', dispute.id)
-    if (error) alert('Jedel täzelenmedi: ' + error.message)
-    else { await loadDisputes(); await loadOrders(); alert('Jedel boýunça karar saklandy.') }
   }
 
   async function openOrderChat(order) {
@@ -510,11 +702,18 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
 
+  function openSupport(order = null, requesterType = 'buyer') {
+    if (!user?.id) { setAuthMode('login'); return }
+    setSupportInitialOrder(order)
+    setSupportInitialType(requesterType)
+    setSupportOpen(true)
+  }
+
   useEffect(() => {
     loadProducts()
     loadSellerReviews()
-    if (user?.id) { loadOrders(); loadNotifications(); loadDisputes() }
-    else { setOrders([]); setNotifications([]); setDisputes([]) }
+    if (user?.id) { loadOrders(); loadNotifications() }
+    else { setOrders([]); setNotifications([]) }
   }, [user?.id])
 
   useEffect(() => {
@@ -525,7 +724,6 @@ function App() {
         loadOrders()
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => { loadOrders() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_disputes' }, () => { loadDisputes() })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
   }, [user?.id])
@@ -551,6 +749,7 @@ function App() {
       phone: authUser.phone || '',
       name: authUser.user_metadata?.display_name || authUser.phone || 'Ulanyjy',
       isAdmin: authUser.app_metadata?.role === 'admin',
+      isSupportOperator: ['admin', 'support_operator'].includes(authUser.app_metadata?.role),
     }
   }
 
@@ -902,6 +1101,8 @@ function App() {
               </button>
             </>
           )}
+          <button type="button" className="secondary-button support-nav-button" onClick={() => openSupport(null, 'buyer')}>🎧 Kömek merkezi</button>
+          {user?.isSupportOperator && <button type="button" className="secondary-button support-nav-button" onClick={() => openSupport(null, 'buyer')}>Operator paneli</button>}
         </div>
       </header>
 
@@ -1194,28 +1395,6 @@ function App() {
                   </form>
                   <button className="secondary-button auth-submit" type="button" onClick={() => setAuthMode('account')}>Yza</button>
                 </>
-              ) : authMode === 'dispute' && disputeOrder ? (
-                <>
-                  <div className="auth-icon">⚠️</div>
-                  <h2>Jedel açmak</h2>
-                  <p className="auth-description">{disputeOrder.product_name} · {disputeOrder.price} {disputeOrder.currency}</p>
-                  <form onSubmit={submitDispute}>
-                    <label className="auth-field">Meseläniň sebäbi
-                      <select value={disputeReason} onChange={(e) => setDisputeReason(e.target.value)}>
-                        <option>Haryt düşündirişe gabat gelenok</option>
-                        <option>Hasaba ýa-da haryda girip bilemok</option>
-                        <option>Haryt doly berilmedi</option>
-                        <option>Satyjy habarlaşmaýar</option>
-                        <option>Başga mesele</option>
-                      </select>
-                    </label>
-                    <label className="auth-field">Meseläni jikme-jik düşündiriň
-                      <textarea value={disputeDetails} onChange={(e) => setDisputeDetails(e.target.value)} minLength={10} maxLength={4000} rows={5} placeholder="Näme boldy? Haýsy kömek gerek?" required />
-                    </label>
-                    <button className="primary-button auth-submit" type="submit" disabled={orderActionLoading === disputeOrder.id}>Jedeli iber</button>
-                  </form>
-                  <button className="secondary-button auth-submit" onClick={() => { setAuthMode('account'); setDisputeOrder(null) }}>Yza</button>
-                </>
               ) : authMode === 'chat' && activeChatOrder ? (
                 <>
                   <div className="auth-icon">💬</div>
@@ -1269,32 +1448,6 @@ function App() {
                     ))}
                   </div>
                   <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
-                    <h3 style={{ marginBottom: 12 }}>⚠️ Jedeller ({disputes.filter((d) => !['resolved_buyer','resolved_seller','closed'].includes(d.status)).length})</h3>
-                    {disputes.length === 0 ? <p className="auth-description">Häzir jedel ýok.</p> : disputes.map((dispute) => (
-                      <div key={dispute.id} className="my-product-row" style={{ padding: 14, marginBottom: 12, border: '1px solid rgba(255,180,0,.25)', borderRadius: 12 }}>
-                        <strong>{orders.find((o) => o.id === dispute.order_id)?.product_name || 'Sargyt'}</strong>
-                        <small style={{ display: 'block', opacity: .7 }}>Ýagdaýy: {({ open: 'Täze', under_review: 'Gözden geçirilýär', awaiting_info: 'Goşmaça maglumat garaşylýar', resolved_buyer: 'Alyjynyň peýdasyna çözüldi', resolved_seller: 'Satyjynyň peýdasyna çözüldi', closed: 'Ýapyldy' })[dispute.status] || dispute.status}</small>
-                        <small style={{ display: 'block', opacity: .65 }}>Sargyt ID: {dispute.order_id}</small>
-                        <p style={{ margin: '8px 0 4px' }}><strong>Sebäp:</strong> {dispute.reason}</p>
-                        <p style={{ margin: '4px 0 10px', whiteSpace: 'pre-wrap' }}>{dispute.details}</p>
-                        <label className="auth-field">Admin belligi
-                          <textarea rows={2} value={disputeAdminNotes[dispute.id] ?? dispute.admin_note ?? ''} onChange={(e) => setDisputeAdminNotes((v) => ({ ...v, [dispute.id]: e.target.value }))} placeholder="Ulanyjylara görünýän bellik..." />
-                        </label>
-                        <label className="auth-field">Kararyň düşündirişi
-                          <textarea rows={2} value={disputeResolutions[dispute.id] ?? dispute.resolution ?? ''} onChange={(e) => setDisputeResolutions((v) => ({ ...v, [dispute.id]: e.target.value }))} placeholder="Kararyň sebäbini ýazyň..." />
-                        </label>
-                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                          <button type="button" className="secondary-button" onClick={() => updateDispute(dispute, 'under_review')}>Gözden geçirmek</button>
-                          <button type="button" className="secondary-button" onClick={() => updateDispute(dispute, 'awaiting_info')}>Maglumat soramak</button>
-                          <button type="button" className="primary-button" onClick={() => updateDispute(dispute, 'resolved_buyer')}>Alyjynyň peýdasyna</button>
-                          <button type="button" className="primary-button" onClick={() => updateDispute(dispute, 'resolved_seller')}>Satyjynyň peýdasyna</button>
-                          <button type="button" className="secondary-button" onClick={() => updateDispute(dispute, 'closed')}>Ýapmak</button>
-                        </div>
-                        <button type="button" className="secondary-button" style={{ marginTop: 8 }} onClick={() => { const order = orders.find((o) => o.id === dispute.order_id); if (order) openOrderChat(order) }}>💬 Sargyt çatyny aç</button>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
                     <h3 style={{ marginBottom: 12 }}>Ähli sargytlar ({orders.length})</h3>
                     {ordersLoading ? (
                       <p className="auth-description">Sargytlar ýüklenýär...</p>
@@ -1303,7 +1456,7 @@ function App() {
                     ) : orders.map((order) => (
                       <div key={order.id} className="my-product-row" style={{ padding: 12, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12 }}>
                         <strong>{order.product_name}</strong>
-                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Täze', accepted: 'Kabul edildi', rejected: 'Ret edildi', awaiting_confirmation: 'Alyjynyň tassyklamagyna garaşýar', disputed: 'Jedel açyldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
+                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Täze', accepted: 'Kabul edildi', rejected: 'Ret edildi', awaiting_confirmation: 'Alyjynyň tassyklamagyna garaşýar', disputed: 'Goldawa ýüz tutuldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
                         <small style={{ display: 'block', opacity: .65 }}>Sargyt ID: {order.id}</small>
                         <button type="button" className="secondary-button" style={{ marginTop: 8 }} onClick={() => openOrderChat(order)}>💬 Çat</button>
                       </div>
@@ -1526,10 +1679,9 @@ function App() {
                     ) : orders.filter((order) => order.buyer_id === user?.id).map((order) => (
                       <div key={order.id} className="my-product-row" style={{ padding: 12, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12 }}>
                         <strong>{order.product_name}</strong>
-                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Satyjynyň jogabyna garaşylýar', accepted: 'Satyjy kabul etdi', rejected: 'Satyjy ret etdi', awaiting_confirmation: 'Siziň tassyklamagyňyza garaşylýar', disputed: 'Jedel açyldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
-                        {disputeForOrder(order.id) && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.08)' }}><strong>Jedel: {({ open: 'Täze', under_review: 'Gözden geçirilýär', awaiting_info: 'Goşmaça maglumat garaşylýar', resolved_buyer: 'Alyjynyň peýdasyna çözüldi', resolved_seller: 'Satyjynyň peýdasyna çözüldi', closed: 'Ýapyldy' })[disputeForOrder(order.id).status]}</strong>{disputeForOrder(order.id).admin_note && <p style={{ margin: '5px 0', fontSize: 13 }}>Admin: {disputeForOrder(order.id).admin_note}</p>}{disputeForOrder(order.id).resolution && <p style={{ margin: '5px 0', fontSize: 13 }}>Karar: {disputeForOrder(order.id).resolution}</p>}</div>}
+                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Satyjynyň jogabyna garaşylýar', accepted: 'Satyjy kabul etdi', rejected: 'Satyjy ret etdi', awaiting_confirmation: 'Siziň tassyklamagyňyza garaşylýar', disputed: 'Goldawa ýüz tutuldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
                         {unreadForOrder(order.id) > 0 && <span style={{ display: 'inline-block', marginTop: 6, padding: '3px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadForOrder(order.id)} okalmadyk habar</span>}
-                        {order.status === 'awaiting_confirmation' && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.1)' }}><strong>Barlaň we 3 sagadyň dowamynda jogap beriň.</strong><p style={{ margin: '5px 0', fontSize: 13 }}>Haryt dogry bolsa tassyklaň. Mesele bar bolsa jedel açyň we goldaw gullugyna ýüz tutuň.</p>{order.confirmation_deadline && <small style={{ display: 'block', opacity: .75, marginBottom: 8 }}>Jogap möhleti: {new Date(order.confirmation_deadline).toLocaleString()}</small>}<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" className="primary-button" onClick={() => updateOrderStatus(order, 'completed')}>✓ Sargydy tassykla</button><button type="button" className="secondary-button" onClick={() => openDispute(order)}>⚠ Jedel açmak</button></div></div>}
+                        {order.status === 'awaiting_confirmation' && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.1)' }}><strong>Barlaň we 3 sagadyň dowamynda jogap beriň.</strong><p style={{ margin: '5px 0', fontSize: 13 }}>Haryt dogry bolsa tassyklaň. Mesele bar bolsa jedel açyň we goldaw gullugyna ýüz tutuň.</p>{order.confirmation_deadline && <small style={{ display: 'block', opacity: .75, marginBottom: 8 }}>Jogap möhleti: {new Date(order.confirmation_deadline).toLocaleString()}</small>}<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" className="primary-button" onClick={() => updateOrderStatus(order, 'completed')}>✓ Sargydy tassykla</button><button type="button" className="secondary-button" onClick={() => openSupport(order, 'buyer')}>🎧 Goldaw bilen habarlaş</button></div></div>}
                         {order.status === 'completed' && (
                           sellerReviews.some((review) => review.order_id === order.id) ? (
                             <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: 'rgba(40,190,120,.09)' }}><strong style={{ color: '#f5c451' }}>★ {sellerReviews.find((review) => review.order_id === order.id).rating}/5</strong><p style={{ margin: '4px 0 0', fontSize: 13 }}>Siz bu satyja baha berdiňiz.</p></div>
@@ -1554,8 +1706,7 @@ function App() {
                     ) : orders.filter((order) => order.seller_id === user?.id).map((order) => (
                       <div key={order.id} className="my-product-row" style={{ padding: 12, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12 }}>
                         <strong>{order.product_name}</strong>
-                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Täze sargyt', accepted: 'Kabul edildi', rejected: 'Ret edildi', awaiting_confirmation: 'Alyjynyň tassyklamagyna garaşýar', disputed: 'Jedel açyldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
-                        {disputeForOrder(order.id) && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.08)' }}><strong>Jedel: {({ open: 'Täze', under_review: 'Gözden geçirilýär', awaiting_info: 'Goşmaça maglumat garaşylýar', resolved_buyer: 'Alyjynyň peýdasyna çözüldi', resolved_seller: 'Satyjynyň peýdasyna çözüldi', closed: 'Ýapyldy' })[disputeForOrder(order.id).status]}</strong>{disputeForOrder(order.id).admin_note && <p style={{ margin: '5px 0', fontSize: 13 }}>Admin: {disputeForOrder(order.id).admin_note}</p>}{disputeForOrder(order.id).resolution && <p style={{ margin: '5px 0', fontSize: 13 }}>Karar: {disputeForOrder(order.id).resolution}</p>}</div>}
+                        <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Täze sargyt', accepted: 'Kabul edildi', rejected: 'Ret edildi', awaiting_confirmation: 'Alyjynyň tassyklamagyna garaşýar', disputed: 'Goldawa ýüz tutuldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
                         {unreadForOrder(order.id) > 0 && <span style={{ display: 'inline-block', marginTop: 6, padding: '3px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadForOrder(order.id)} okalmadyk habar</span>}
                         <small style={{ display: 'block', opacity: .65 }}>Sargyt ID: {order.id}</small>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
@@ -1565,6 +1716,7 @@ function App() {
                           </>}
                           {order.status === 'accepted' && <button type="button" className="primary-button" disabled={orderActionLoading === order.id} onClick={() => updateOrderStatus(order, 'awaiting_confirmation')}>✓ Ýerine ýetirildi</button>}
                           <button type="button" className="secondary-button" onClick={() => openOrderChat(order)}>💬 Alyjy bilen çat {unreadForOrder(order.id) > 0 ? `(${unreadForOrder(order.id)})` : ''}</button>
+                          <button type="button" className="secondary-button" onClick={() => openSupport(order, 'seller')}>🎧 Goldaw</button>
                         </div>
                       </div>
                     ))}
@@ -1687,6 +1839,16 @@ function App() {
           </button>
         </section>
       </main>
+
+      {supportOpen && user && (
+        <SupportCenter
+          user={user}
+          isOperator={Boolean(user.isSupportOperator || user.isAdmin)}
+          initialOrder={supportInitialOrder}
+          initialType={supportInitialType}
+          onClose={() => { setSupportOpen(false); setSupportInitialOrder(null) }}
+        />
+      )}
 
       <footer>
         <a className="logo" href="#">
