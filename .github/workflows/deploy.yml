@@ -3,6 +3,13 @@ name: Deploy GuArKa to GitHub Pages
 on:
   push:
     branches: [main]
+    paths:
+      - 'src/**'
+      - 'public/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'index.html'
+      - 'vite.config.js'
   workflow_dispatch:
 
 permissions:
@@ -16,7 +23,6 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ hashFiles('src/main.jsx') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
