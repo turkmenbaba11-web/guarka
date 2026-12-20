@@ -114,6 +114,11 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, onClose })
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [recoveryRequests, setRecoveryRequests] = useState([])
+  const [activeRecoveryRequest, setActiveRecoveryRequest] = useState(null)
+  const [recoveryView, setRecoveryView] = useState(false)
+  const [recoveryLoading, setRecoveryLoading] = useState(false)
+  const [recoverySaving, setRecoverySaving] = useState(false)
 
   const conversationFields = 'id, user_id, requester_type, subject, related_order_id, status, assigned_operator_id, created_at'
 
@@ -141,6 +146,44 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, onClose })
       supabase.removeChannel(channel)
     }
   }, [user.id, isOperator])
+
+  async function refreshRecoveryRequests() {
+    if (!isOperator) return
+    setRecoveryLoading(true)
+    const { data, error: requestError } = await supabase.functions.invoke('account-support', {
+      body: { action: 'list_password_requests' },
+    })
+    if (requestError || data?.error) {
+      setError('Parol dikeltmek ýüz tutmalaryny ýükläp bolmady: ' + (data?.error || requestError?.message || 'Unknown error'))
+    } else {
+      const rows = data?.requests || []
+      setRecoveryRequests(rows)
+      if (activeRecoveryRequest?.id) {
+        setActiveRecoveryRequest(rows.find((item) => item.id === activeRecoveryRequest.id) || null)
+      }
+    }
+    setRecoveryLoading(false)
+  }
+
+  useEffect(() => {
+    if (isOperator) refreshRecoveryRequests()
+  }, [isOperator])
+
+  async function updateRecoveryRequest(status) {
+    if (!activeRecoveryRequest || !isOperator || recoverySaving) return
+    setRecoverySaving(true)
+    setError('')
+    const { data, error: updateError } = await supabase.functions.invoke('account-support', {
+      body: { action: 'update_password_request', requestId: activeRecoveryRequest.id, status },
+    })
+    if (updateError || data?.error) {
+      setError('Ýüz tutmanyň ýagdaýy üýtgedilmedi: ' + (data?.error || updateError?.message || 'Unknown error'))
+    } else {
+      setActiveRecoveryRequest(data.request)
+      setRecoveryRequests((current) => current.map((item) => item.id === data.request.id ? data.request : item))
+    }
+    setRecoverySaving(false)
+  }
 
   useEffect(() => {
     if (!activeConversation?.id) {
@@ -266,9 +309,37 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, onClose })
 
         <div className="support-layout">
           <aside className="support-sidebar">
-            <button type="button" className="primary-button support-new-button" onClick={() => { setActiveConversation(null); setShowNew(true); setError('') }}>
+            <button type="button" className="primary-button support-new-button" onClick={() => { setRecoveryView(false); setActiveRecoveryRequest(null); setActiveConversation(null); setShowNew(true); setError('') }}>
               + Täze ýüz tutma
             </button>
+            {isOperator && (
+              <>
+                <div className="support-list-heading">
+                  <strong>Paroly dikeltmek</strong>
+                  <span>{recoveryRequests.filter((item) => item.status !== 'resolved').length}</span>
+                </div>
+                <button
+                  type="button"
+                  className={'support-thread' + (recoveryView && !activeRecoveryRequest ? ' active' : '')}
+                  onClick={() => { setRecoveryView(true); setActiveRecoveryRequest(null); setActiveConversation(null); setShowNew(false); setError(''); refreshRecoveryRequests() }}
+                >
+                  <strong>🔐 Paroly dikeltmek ýüz tutmalary</strong>
+                  <small>{recoveryLoading ? 'Ýüklenýär...' : 'Unudylan açar sözler'}</small>
+                </button>
+                {recoveryView && recoveryRequests.map((item) => (
+                  <button
+                    type="button"
+                    key={item.id}
+                    className={'support-thread' + (activeRecoveryRequest?.id === item.id ? ' active' : '')}
+                    onClick={() => { setActiveRecoveryRequest(item); setActiveConversation(null); setShowNew(false); setError('') }}
+                  >
+                    <strong>{item.phone}</strong>
+                    <small>{item.message.slice(0, 62)}{item.message.length > 62 ? '…' : ''}</small>
+                    <span className={'support-status support-status-' + item.status}>{item.status === 'new' ? 'Täze' : item.status === 'in_progress' ? 'Işlenýär' : 'Tamamlandy'}</span>
+                  </button>
+                ))}
+              </>
+            )}
             <div className="support-list-heading">
               <strong>{isOperator ? 'Gelýän ýüz tutmalar' : 'Meniň ýüz tutmalarym'}</strong>
               <span>{conversations.length}</span>
@@ -280,7 +351,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, onClose })
                 type="button"
                 key={item.id}
                 className={'support-thread' + (activeConversation?.id === item.id && !showNew ? ' active' : '')}
-                onClick={() => { setActiveConversation(item); setShowNew(false); setError('') }}
+                onClick={() => { setRecoveryView(false); setActiveRecoveryRequest(null); setActiveConversation(item); setShowNew(false); setError('') }}
               >
                 <strong>{item.subject}</strong>
                 <small>{item.requester_type === 'seller' ? 'Satyjy' : 'Alyjy'}{isOperator ? ' · ' + item.user_id.slice(0, 8) : ''}</small>
@@ -290,7 +361,28 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, onClose })
           </aside>
 
           <div className="support-main">
-            {showNew ? (
+            {recoveryView ? (
+              activeRecoveryRequest ? (
+                <div className="support-recovery-detail">
+                  <span className="support-kicker">Paroly dikeltmek ýüz tutmasy</span>
+                  <h3>{activeRecoveryRequest.phone}</h3>
+                  <p>{activeRecoveryRequest.message}</p>
+                  <small>Gelen wagty: {new Date(activeRecoveryRequest.created_at).toLocaleString()}</small>
+                  {activeRecoveryRequest.operator_note && <p className="support-recovery-note">Bellik: {activeRecoveryRequest.operator_note}</p>}
+                  <div className="support-operator-actions" style={{ justifyContent: 'flex-start', marginTop: 18 }}>
+                    <button type="button" className="secondary-button" disabled={recoverySaving || activeRecoveryRequest.status === 'in_progress'} onClick={() => updateRecoveryRequest('in_progress')}>Işe almak</button>
+                    <button type="button" className="primary-button" disabled={recoverySaving || activeRecoveryRequest.status === 'resolved'} onClick={() => updateRecoveryRequest('resolved')}>{recoverySaving ? '...' : 'Tamamlamak'}</button>
+                  </div>
+                  <p className="auth-description">Ulanyjynyň şahsyýetini tassyklamazdan öň parolyny üýtgetmäň.</p>
+                </div>
+              ) : (
+                <div className="support-welcome">
+                  <div className="support-welcome-icon">🔐</div>
+                  <h3>Paroly dikeltmek ýüz tutmalary</h3>
+                  <p>Çep tarapdan ýüz tutmany saýlaň. Ulanyjynyň şahsyýetini tassyklap, soňra Admin panelinde täze parol belläp bilersiňiz.</p>
+                </div>
+              )
+            ) : showNew ? (
               <form className="support-new-form" onSubmit={createConversation}>
                 <span className="support-kicker">Täze ýüz tutma</span>
                 <h3>Size nähili kömek gerek?</h3>
@@ -1097,7 +1189,7 @@ function App() {
                 className="primary-button"
                 onClick={() => setAuthMode('register')}
               >
-                Hasaba al
+                Agza bol
               </button>
             </>
           )}
@@ -1816,7 +1908,7 @@ function App() {
                     >
                       {authMode === 'register'
                         ? ' Giriş'
-                        : ' Hasaba al'}
+                        : ' Agza bol'}
                     </button>
                   </p>
                 </>
