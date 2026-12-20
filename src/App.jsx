@@ -4,10 +4,10 @@ import { supabase } from './lib/supabase'
 import './App.css'
 
 const games = [
-  { name: 'Counter-Strike 2', icon: '🎯', color: 'cs' },
-  { name: 'PUBG Mobile', icon: '🪖', color: 'pubg' },
-  { name: 'Valorant', icon: '⚡', color: 'valorant' },
-  { name: 'Fortnite', icon: '🎮', color: 'fortnite' },
+  { name: 'Counter-Strike 2', color: 'cs', image: 'https://shadow.tech/app/uploads/2024/12/COUNTERSTRIKE2_KEYART-min.jpg' },
+  { name: 'PUBG Mobile', color: 'pubg', image: 'https://cdn.neowin.com/news/images/uploaded/2020/08/1598292310_pubgmoile.jpg' },
+  { name: 'Valorant', color: 'valorant', image: 'https://s3.eu-west-3.amazonaws.com/dexertoes-assets-production-7d0f29e6/uploads/2020/04/16172911/tier-list-agentes-valorant.jpg' },
+  { name: 'Fortnite', color: 'fortnite', image: 'https://cdn1.epicgames.com/offer/fn/FNBR_37-00_C6S4_EGS_Launcher_KeyArt_FNLogo_Carousel_PDP_2560x1440_logo_2560x1440-04348f5d3d52391f572e8c1050ddc737' },
 ]
 
 const categories = ['Ählisi', 'Hasaplar', 'Walýuta', 'Predmetler', 'Sowgatlar']
@@ -928,9 +928,12 @@ function App() {
                   document.getElementById('products')?.scrollIntoView()
                 }}
               >
-                <div className="game-icon">{game.icon}</div>
-                <h3>{game.name}</h3>
-                <p>Harytlary gör</p>
+                <img className="game-cover" src={game.image} alt={game.name} loading="lazy" />
+                <div className="game-card-shade" />
+                <div className="game-card-copy">
+                  <h3>{game.name}</h3>
+                  <p>Harytlary gör</p>
+                </div>
                 <span className="card-arrow">↗</span>
               </article>
             ))}
