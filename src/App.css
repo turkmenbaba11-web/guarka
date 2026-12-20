@@ -168,3 +168,30 @@
     margin-left:0;
   }
 }
+
+
+/* Password recovery and secure admin password controls */
+.recovery-overlay{z-index:95}
+.recovery-modal{position:relative}
+.recovery-modal h2{text-align:center;margin:8px 0 12px}
+.recovery-modal form{margin-top:14px}
+.recovery-modal textarea{display:block;width:100%;margin-top:6px;resize:vertical;min-height:100px;padding:12px;border:1px solid #2a3c5e;border-radius:11px;background:#0a1324;color:#f4f7ff}
+.recovery-success{padding:10px 0 0;text-align:center;color:#c9d8ee}
+.recovery-success-message{padding:10px 12px;border-radius:10px;border:1px solid #24684f;background:#123d32;color:#9cf0c5;font-size:13px}
+.recovery-privacy-note{font-size:12px;margin-top:12px}
+.auth-forgot-link{display:block;margin:11px auto 4px;padding:5px 8px;border:0;background:transparent;color:#7fcaff;font-size:13px;font-weight:750;text-align:center}
+.auth-forgot-link:hover{text-decoration:underline;color:#b5e7ff}
+.admin-password-panel{margin-top:26px;padding:18px;border:1px solid #2d4568;border-radius:16px;background:linear-gradient(145deg,#10213b,#0d1729);text-align:left}
+.admin-password-panel h3{margin:0 0 8px;font-size:18px}
+.admin-password-panel .auth-description{text-align:left;margin:0 0 14px}
+.admin-password-panel .auth-field{margin:12px 0}
+.admin-password-panel input{display:block;width:100%;margin-top:6px;padding:12px;border:1px solid #2a3c5e;border-radius:11px;background:#091426;color:#f4f7ff}
+.support-recovery-detail{margin:auto;width:min(620px,100%);padding:22px;border:1px solid #2b456b;border-radius:16px;background:#0d192b}
+.support-recovery-detail h3{font-size:22px;margin:12px 0}
+.support-recovery-detail p{color:#d4e1f4;white-space:pre-wrap;overflow-wrap:anywhere}
+.support-recovery-detail>small{color:#92a7c7}
+.support-recovery-note{padding:10px;border-radius:10px;background:#182943;font-size:13px}
+@media(max-width:620px){
+  .admin-password-panel{padding:14px}
+  .support-recovery-detail{padding:16px}
+}
