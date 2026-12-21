@@ -1452,3 +1452,47 @@
   .navbar-topline .brand-lockup small{font-size:8px}
   .signed-in-actions .nav-action-button{font-size:10px;gap:4px;padding:7px 4px}
 }
+
+
+/* Purchase result and insufficient balance call-to-action */
+.purchase-feedback{
+  margin:12px 0;
+  padding:12px 14px;
+  border:1px solid #2c5e87;
+  border-radius:13px;
+  background:#10233b;
+  color:#cfe3fb;
+  font-size:13px;
+  line-height:1.45;
+}
+.purchase-feedback p{margin:0}
+.purchase-feedback-low{
+  border-color:#a94c59;
+  background:linear-gradient(145deg,#3b1b2b,#25182b);
+  color:#ffe3e8;
+  box-shadow:inset 0 1px 0 #ffffff0a;
+}
+.purchase-feedback-low p{
+  position:relative;
+  padding-left:25px;
+}
+.purchase-feedback-low p:before{
+  content:"!";
+  position:absolute;
+  left:0;top:0;
+  width:17px;height:17px;
+  display:grid;place-items:center;
+  border-radius:50%;
+  background:#d64c61;
+  color:#fff;
+  font-size:12px;
+  font-weight:900;
+}
+.purchase-top-up-button{
+  width:100%;
+  margin-top:11px;
+  min-height:42px;
+  border-radius:11px;
+  font-size:13px;
+  box-shadow:0 6px 18px #087bff33;
+}
