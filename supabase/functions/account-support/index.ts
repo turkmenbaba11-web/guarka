@@ -117,12 +117,15 @@ function mapAdminUser(authUser: any, profile: any) {
     publicId: profile?.public_id ?? null,
     phone: authUser.phone ?? "",
     email: authUser.email ?? "",
+    emailConfirmedAt: authUser.email_confirmed_at ?? null,
+    phoneConfirmedAt: authUser.phone_confirmed_at ?? null,
     displayName: profile?.display_name || authUser.user_metadata?.display_name || "",
     username: profile?.username ?? "",
     avatarUrl: profile?.avatar_url ?? "",
     bio: profile?.bio ?? "",
     createdAt: authUser.created_at ?? profile?.created_at ?? null,
     lastSignInAt: authUser.last_sign_in_at ?? null,
+    bannedUntil: authUser.banned_until ?? null,
     role: authUser.app_metadata?.role ?? "user",
   };
 }
@@ -232,8 +235,8 @@ async function loadAdminUserDetail(userId: string) {
       .order("created_at", { ascending: false })
       .limit(100),
     admin.from("seller_reviews")
-      .select("id, rating, comment, created_at, order_id")
-      .eq("seller_id", userId)
+      .select("id, rating, comment, created_at, order_id, buyer_id, seller_id")
+      .or("buyer_id.eq." + userId + ",seller_id.eq." + userId)
       .order("created_at", { ascending: false })
       .limit(100),
   ]);
