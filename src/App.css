@@ -1496,3 +1496,30 @@
   font-size:13px;
   box-shadow:0 6px 18px #087bff33;
 }
+
+
+/* Clear order settlement feedback for buyers and sellers */
+.order-settlement-note{
+  display:block;
+  margin-top:6px;
+  padding:7px 9px;
+  border-radius:9px;
+  font-size:11px!important;
+  line-height:1.35;
+  opacity:1!important;
+}
+.order-settlement-note.refunded{
+  border:1px solid #28775e;
+  background:#0e332d;
+  color:#8ef0c2;
+}
+.order-settlement-note.paid{
+  border:1px solid #27795e;
+  background:#0d342d;
+  color:#8ef0c2;
+}
+.order-settlement-note.pending-payout{
+  border:1px solid #82672d;
+  background:#302719;
+  color:#f3d28a;
+}
