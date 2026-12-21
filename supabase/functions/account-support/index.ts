@@ -56,16 +56,205 @@ function phoneDigits(value: string): string {
   return value.replace(/\D/g, "");
 }
 
+function todayAshgabat(): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ashgabat",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value ?? "";
+  return part("year") + "-" + part("month") + "-" + part("day");
+}
+
 async function requireOperator(req: Request) {
   const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
-  if (!token) return { user: null, error: "Authentication required." };
+  if (!token || !token.startsWith("eyJ")) {
+    return { user: null, error: "Authentication required." };
+  }
   const { data, error } = await admin.auth.getUser(token);
-  if (error || !data.user) return { user: null, error: "Session is not valid. Please sign in again." };
+  if (error || !data.user) {
+    return { user: null, error: "Session is not valid. Please sign in again." };
+  }
   const role = data.user.app_metadata?.role;
   if (role !== "admin" && role !== "support_operator") {
     return { user: null, error: "You do not have permission to use this action." };
   }
   return { user: data.user, error: null };
+}
+
+async function listAllAuthUsers() {
+  const allUsers: any[] = [];
+  const perPage = 1000;
+  for (let page = 1; page <= 100; page += 1) {
+    const { data, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) throw new Error("Could not load user accounts.");
+    const users = data.users ?? [];
+    allUsers.push(...users);
+    if (users.length < perPage) break;
+  }
+  return allUsers;
+}
+
+async function loadProfiles(userIds: string[]) {
+  const profiles: any[] = [];
+  for (let offset = 0; offset < userIds.length; offset += 500) {
+    const batch = userIds.slice(offset, offset + 500);
+    if (!batch.length) continue;
+    const { data, error } = await admin
+      .from("profiles")
+      .select("id, public_id, username, display_name, avatar_url, bio, created_at, updated_at")
+      .in("id", batch);
+    if (error) throw new Error("Could not load user profiles.");
+    profiles.push(...(data ?? []));
+  }
+  return profiles;
+}
+
+function mapAdminUser(authUser: any, profile: any) {
+  return {
+    id: authUser.id,
+    publicId: profile?.public_id ?? null,
+    phone: authUser.phone ?? "",
+    email: authUser.email ?? "",
+    displayName: profile?.display_name || authUser.user_metadata?.display_name || "",
+    username: profile?.username ?? "",
+    avatarUrl: profile?.avatar_url ?? "",
+    bio: profile?.bio ?? "",
+    createdAt: authUser.created_at ?? profile?.created_at ?? null,
+    lastSignInAt: authUser.last_sign_in_at ?? null,
+    role: authUser.app_metadata?.role ?? "user",
+  };
+}
+
+async function fetchRowsPaged(table: string, columns: string, applyFilter: (query: any) => any) {
+  const rows: any[] = [];
+  for (let offset = 0; offset < 100000; offset += 1000) {
+    let query = admin.from(table).select(columns);
+    query = applyFilter(query);
+    const { data, error } = await query.range(offset, offset + 999);
+    if (error) throw new Error("Could not load site statistics.");
+    const batch = data ?? [];
+    rows.push(...batch);
+    if (batch.length < 1000) break;
+  }
+  return rows;
+}
+
+function countUniqueVisitors(rows: any[]) {
+  const identities = new Set<string>();
+  for (const row of rows) {
+    identities.add(row.user_id ? "user:" + row.user_id : "visitor:" + row.visitor_key);
+  }
+  return identities.size;
+}
+
+async function getSiteMetrics() {
+  const today = todayAshgabat();
+  const onlineAfter = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+  const [todayRows, onlineRows] = await Promise.all([
+    fetchRowsPaged("site_visits", "visitor_key, user_id", (query) => query.eq("visit_date", today)),
+    fetchRowsPaged("site_presence", "visitor_key, user_id", (query) => query.gte("last_seen_at", onlineAfter)),
+  ]);
+  return {
+    today,
+    todayVisitors: countUniqueVisitors(todayRows),
+    onlineNow: countUniqueVisitors(onlineRows),
+  };
+}
+
+async function findUserBySearch(search: string) {
+  const q = search.trim();
+  if (!q) return [];
+
+  if (/^GK-\d{6,}$/i.test(q)) {
+    const { data: profile, error } = await admin
+      .from("profiles")
+      .select("id, public_id, username, display_name, avatar_url, bio, created_at, updated_at")
+      .ilike("public_id", q.toUpperCase())
+      .maybeSingle();
+    if (error) throw new Error("Could not search user ID.");
+    if (!profile) return [];
+    const { data, error: userError } = await admin.auth.admin.getUserById(profile.id);
+    if (userError || !data.user) return [];
+    return [mapAdminUser(data.user, profile)];
+  }
+
+  const digits = phoneDigits(q);
+  if (digits.length >= 4) {
+    const authUsers = await listAllAuthUsers();
+    const matches = authUsers
+      .filter((user) => phoneDigits(user.phone ?? "").includes(digits))
+      .slice(0, 50);
+    const profiles = await loadProfiles(matches.map((item) => item.id));
+    const profileMap = new Map(profiles.map((profile) => [profile.id, profile]));
+    return matches.map((item) => mapAdminUser(item, profileMap.get(item.id)));
+  }
+
+  const safe = q.replace(/[,%()]/g, "").trim();
+  if (!safe) return [];
+  const { data: profiles, error } = await admin
+    .from("profiles")
+    .select("id, public_id, username, display_name, avatar_url, bio, created_at, updated_at")
+    .or("display_name.ilike.%" + safe + "%,username.ilike.%" + safe + "%,public_id.ilike.%" + safe + "%")
+    .limit(50);
+  if (error) throw new Error("Could not search user profiles.");
+  const authUsers = await Promise.all((profiles ?? []).map(async (profile) => {
+    const { data } = await admin.auth.admin.getUserById(profile.id);
+    return data.user ? mapAdminUser(data.user, profile) : null;
+  }));
+  return authUsers.filter(Boolean);
+}
+
+async function loadAdminUserDetail(userId: string) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) {
+    throw new Error("Invalid user ID.");
+  }
+  const [{ data: authData, error: authError }, { data: profile, error: profileError }] = await Promise.all([
+    admin.auth.admin.getUserById(userId),
+    admin.from("profiles")
+      .select("id, public_id, username, display_name, avatar_url, bio, created_at, updated_at")
+      .eq("id", userId)
+      .maybeSingle(),
+  ]);
+  if (authError || !authData.user) throw new Error("User account was not found.");
+  if (profileError) throw new Error("Could not load user profile.");
+
+  const [productsResult, ordersResult, reviewsResult] = await Promise.all([
+    admin.from("products")
+      .select("id, name, game, category, description, price, currency, status, created_at")
+      .eq("seller_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    admin.from("orders")
+      .select("id, product_name, price, currency, status, created_at, updated_at, buyer_id, seller_id")
+      .or("buyer_id.eq." + userId + ",seller_id.eq." + userId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+    admin.from("seller_reviews")
+      .select("id, rating, comment, created_at, order_id")
+      .eq("seller_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(100),
+  ]);
+  if (productsResult.error || ordersResult.error || reviewsResult.error) {
+    throw new Error("Could not load all user activity.");
+  }
+
+  const account = mapAdminUser(authData.user, profile);
+  return {
+    account,
+    counts: {
+      products: productsResult.data?.length ?? 0,
+      orders: ordersResult.data?.length ?? 0,
+      buyerOrders: (ordersResult.data ?? []).filter((item) => item.buyer_id === userId).length,
+      sellerOrders: (ordersResult.data ?? []).filter((item) => item.seller_id === userId).length,
+      reviews: reviewsResult.data?.length ?? 0,
+    },
+    products: productsResult.data ?? [],
+    orders: ordersResult.data ?? [],
+    reviews: reviewsResult.data ?? [],
+  };
 }
 
 Deno.serve(async (req: Request) => {
@@ -83,6 +272,47 @@ Deno.serve(async (req: Request) => {
   }
 
   const action = body.action;
+
+  // Public, low-data analytics endpoint. It stores only a random browser ID
+  // and an optional authenticated user ID. No IP address or fingerprint is collected.
+  if (action === "track_site_activity") {
+    const visitorKey = typeof body.visitorKey === "string" ? body.visitorKey : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(visitorKey)) {
+      return reply({ error: "Invalid visitor key." }, 400, origin);
+    }
+
+    let trackedUserId: string | null = null;
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+    if (token.startsWith("eyJ")) {
+      const { data } = await admin.auth.getUser(token);
+      trackedUserId = data.user?.id ?? null;
+    }
+
+    const now = new Date().toISOString();
+    const visitPayload: Record<string, unknown> = {
+      visitor_key: visitorKey,
+      last_seen_at: now,
+    };
+    const presencePayload: Record<string, unknown> = {
+      visitor_key: visitorKey,
+      last_seen_at: now,
+    };
+    if (trackedUserId) {
+      visitPayload.user_id = trackedUserId;
+      presencePayload.user_id = trackedUserId;
+    }
+
+    const [visitResult, presenceResult] = await Promise.all([
+      admin.from("site_visits")
+        .upsert(visitPayload, { onConflict: "visitor_key,visit_date" }),
+      admin.from("site_presence")
+        .upsert(presencePayload, { onConflict: "visitor_key" }),
+    ]);
+    if (visitResult.error || presenceResult.error) {
+      return reply({ error: "Could not record site activity." }, 500, origin);
+    }
+    return reply({ ok: true }, 200, origin);
+  }
 
   if (action === "submit_password_recovery") {
     const phone = cleanPhone(body.phone);
@@ -116,6 +346,55 @@ Deno.serve(async (req: Request) => {
   const { user, error: authError } = await requireOperator(req);
   if (!user) return reply({ error: authError ?? "Not authorized." }, 401, origin);
   const role = user.app_metadata?.role;
+
+  if (action === "admin_dashboard") {
+    if (role !== "admin") return reply({ error: "Only an administrator can view user statistics." }, 403, origin);
+    try {
+      const authUsers = await listAllAuthUsers();
+      authUsers.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+      const latestUsers = authUsers.slice(0, 50);
+      const profiles = await loadProfiles(latestUsers.map((item) => item.id));
+      const profileMap = new Map(profiles.map((profile) => [profile.id, profile]));
+      const metrics = await getSiteMetrics();
+      return reply({
+        metrics: { ...metrics, totalRegistered: authUsers.length },
+        users: latestUsers.map((item) => mapAdminUser(item, profileMap.get(item.id))),
+      }, 200, origin);
+    } catch (error) {
+      return reply({ error: error instanceof Error ? error.message : "Could not load admin dashboard." }, 500, origin);
+    }
+  }
+
+  if (action === "admin_search_users") {
+    if (role !== "admin") return reply({ error: "Only an administrator can search users." }, 403, origin);
+    try {
+      const search = typeof body.search === "string" ? body.search.slice(0, 100) : "";
+      const users = await findUserBySearch(search);
+      return reply({ users }, 200, origin);
+    } catch (error) {
+      return reply({ error: error instanceof Error ? error.message : "Could not search users." }, 500, origin);
+    }
+  }
+
+  if (action === "admin_user_detail") {
+    if (role !== "admin") return reply({ error: "Only an administrator can view user details." }, 403, origin);
+    try {
+      let userId = typeof body.userId === "string" ? body.userId : "";
+      const publicId = typeof body.publicId === "string" ? body.publicId.trim() : "";
+      if (!userId && /^GK-\d{6,}$/i.test(publicId)) {
+        const { data: profile, error } = await admin.from("profiles")
+          .select("id")
+          .ilike("public_id", publicId)
+          .maybeSingle();
+        if (error) throw new Error("Could not find profile ID.");
+        userId = profile?.id ?? "";
+      }
+      const detail = await loadAdminUserDetail(userId);
+      return reply(detail, 200, origin);
+    } catch (error) {
+      return reply({ error: error instanceof Error ? error.message : "Could not load user details." }, 404, origin);
+    }
+  }
 
   if (action === "list_password_requests") {
     const { data, error } = await admin
