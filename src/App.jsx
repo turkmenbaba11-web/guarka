@@ -65,6 +65,10 @@ function CatalogTile({ item, onChoose }) {
 }
 
 function CatalogRail({ id, title, description, items, onChoose }) {
+  const [showAll, setShowAll] = useState(false)
+  const visibleItems = showAll ? items : items.slice(0, 5)
+  const remainingCount = Math.max(0, items.length - visibleItems.length)
+
   return (
     <section className="section catalog-rail-section" id={id}>
       <div className="section-heading">
@@ -75,10 +79,20 @@ function CatalogRail({ id, title, description, items, onChoose }) {
         <span className="view-all">{items.length} {id === 'games' ? 'oýun' : 'programma'}</span>
       </div>
       <div className="catalog-rail">
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <CatalogTile key={item.name} item={item} onChoose={onChoose} />
         ))}
       </div>
+      {items.length > 5 && (
+        <button
+          type="button"
+          className="catalog-show-all"
+          aria-expanded={showAll}
+          onClick={() => setShowAll((current) => !current)}
+        >
+          {showAll ? 'Az görkez ↑' : 'Ählisini gör (' + remainingCount + ') →'}
+        </button>
+      )}
     </section>
   )
 }
