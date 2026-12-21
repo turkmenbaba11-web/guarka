@@ -702,6 +702,7 @@ function App() {
   const [notifications, setNotifications] = useState([])
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [orderMessage, setOrderMessage] = useState('')
+  const [insufficientBalance, setInsufficientBalance] = useState(false)
   const [activeChatOrder, setActiveChatOrder] = useState(null)
   const [chatMessages, setChatMessages] = useState([])
   const [chatDraft, setChatDraft] = useState('')
@@ -1481,18 +1482,30 @@ function App() {
     }
     if (!product?.id) return
     setOrderMessage('')
+    setInsufficientBalance(false)
+
     const { error } = await supabase
       .from('orders')
       .insert({ product_id: product.id })
+
     if (error) {
       console.error('GuArKa order create error:', error)
-      setOrderMessage(error.message === 'This product is not available for purchase'
-        ? 'Bu haryt indi elýeterli däl.'
-        : error.message === 'You cannot buy your own product'
-          ? 'Öz harydyňyzy satyn alyp bilmersiňiz.'
-          : 'Sargyt döredilmedi: ' + error.message)
+      const errorText = [error.message, error.details, error.hint].filter(Boolean).join(' ').toLowerCase()
+      const isLowBalance = error.code === 'P0001'
+        && (errorText.includes('insufficient_balance') || errorText.includes('ýeterlik balans'))
+      if (isLowBalance) {
+        setInsufficientBalance(true)
+        setOrderMessage('Ýeterlik balans ýok. Bu harydy satyn almak üçin balansyňyzy dolduryň.')
+      } else {
+        setOrderMessage(error.message === 'This product is not available for purchase'
+          ? 'Bu haryt indi elýeterli däl.'
+          : error.message === 'You cannot buy your own product'
+            ? 'Öz harydyňyzy satyn alyp bilmersiňiz.'
+            : 'Sargyt döredilmedi: ' + error.message)
+      }
       return
     }
+
     setSelected(null)
     await loadOrders()
     setOrderMessage('Sargydyňyz üstünlikli döredildi!')
@@ -1833,7 +1846,28 @@ function App() {
                 Sargyt döredilenden soň satyjy siziň sargydyňyzy görer. Häzirlikçe onlaýn töleg goşulmady.
               </p>
 
-              {orderMessage && <p className="auth-error">{orderMessage}</p>}
+              {orderMessage && (
+                <div className={insufficientBalance ? 'purchase-feedback purchase-feedback-low' : 'purchase-feedback'}>
+                  <p>{orderMessage}</p>
+                  {insufficientBalance && (
+                    <button
+                      type="button"
+                      className="primary-button purchase-top-up-button"
+                      onClick={() => {
+                        const publicId = myPublicId || 'ID-ni anyklap beriň'
+                        setSelected(null)
+                        openSupport(
+                          null,
+                          'buyer',
+                          'Salam! Men haryt satyn almak isleýärin, emma balansym ýeterlik däl.\nMeniň GuArKa ID: ' + publicId + '\nHaýyş, balansy doldurmak boýunça kömek ediň.'
+                        )
+                      }}
+                    >
+                      ＋ Balansy doldurmak
+                    </button>
+                  )}
+                </div>
+              )}
 
               <button
                 className="primary-button"
