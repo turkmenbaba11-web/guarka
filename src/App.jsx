@@ -1012,6 +1012,15 @@ function App() {
   const [adminPasswordBusy, setAdminPasswordBusy] = useState(false)
   const [adminPasswordNotice, setAdminPasswordNotice] = useState('')
   const [adminPasswordError, setAdminPasswordError] = useState('')
+  const [myPublicId, setMyPublicId] = useState('')
+  const [adminMetrics, setAdminMetrics] = useState(null)
+  const [adminUsers, setAdminUsers] = useState([])
+  const [adminSearch, setAdminSearch] = useState('')
+  const [adminLoading, setAdminLoading] = useState(false)
+  const [adminError, setAdminError] = useState('')
+  const [adminUserDetails, setAdminUserDetails] = useState(null)
+  const [adminUserDetailsLoading, setAdminUserDetailsLoading] = useState(false)
+  const [adminLastUpdated, setAdminLastUpdated] = useState(null)
 
   function openSupport(order = null, requesterType = 'buyer') {
     if (!user?.id) { setAuthMode('login'); return }
@@ -1028,6 +1037,51 @@ function App() {
   }, [user?.id])
 
   useEffect(() => {
+    let visitorKey = window.localStorage.getItem('guarka_visitor_key')
+    if (!visitorKey) {
+      visitorKey = window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+            const random = Math.random() * 16 | 0
+            return (char === 'x' ? random : (random & 3 | 8)).toString(16)
+          })
+      window.localStorage.setItem('guarka_visitor_key', visitorKey)
+    }
+
+    let active = true
+    const sendHeartbeat = async () => {
+      if (!active) return
+      const { error } = await supabase.functions.invoke('account-support', {
+        body: { action: 'track_site_activity', visitorKey },
+      })
+      if (error) console.warn('GuArKa visit tracking:', error.message)
+    }
+
+    sendHeartbeat()
+    const heartbeat = window.setInterval(sendHeartbeat, 30000)
+    return () => {
+      active = false
+      window.clearInterval(heartbeat)
+    }
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!user?.id) {
+      setMyPublicId('')
+      return
+    }
+    let active = true
+    supabase.from('profiles')
+      .select('public_id')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (active && !error) setMyPublicId(data?.public_id || '')
+      })
+    return () => { active = false }
+  }, [user?.id])
+
+  useEffect(() => {
     if (!user?.id) return
     const channel = supabase.channel(`user-inbox-${user.id}`)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` }, (payload) => {
@@ -1038,6 +1092,13 @@ function App() {
       .subscribe()
     return () => { supabase.removeChannel(channel) }
   }, [user?.id])
+
+  useEffect(() => {
+    if (authMode !== 'admin' || !user?.isAdmin) return
+    loadAdminDashboard()
+    const refresh = window.setInterval(loadAdminDashboard, 60000)
+    return () => window.clearInterval(refresh)
+  }, [authMode, user?.id])
 
   useEffect(() => {
     if (!activeChatOrder?.id || authMode !== 'chat') return
@@ -1168,6 +1229,64 @@ function App() {
       setAdminPasswordValue('')
     }
     setAdminPasswordBusy(false)
+  }
+
+  async function loadAdminDashboard() {
+    if (!user?.isAdmin) return
+    setAdminLoading(true)
+    setAdminError('')
+    const { data, error } = await supabase.functions.invoke('account-support', {
+      body: { action: 'admin_dashboard' },
+    })
+    if (error || data?.error) {
+      setAdminError(data?.error || error?.message || 'Admin maglumatlaryny ýükläp bolmady.')
+    } else {
+      setAdminMetrics(data.metrics || null)
+      setAdminUsers(data.users || [])
+      setAdminLastUpdated(new Date())
+    }
+    setAdminLoading(false)
+  }
+
+  async function searchAdminUsers(event) {
+    event?.preventDefault?.()
+    if (!user?.isAdmin) return
+    const searchValue = adminSearch.trim()
+    if (!searchValue) {
+      setAdminUserDetails(null)
+      loadAdminDashboard()
+      return
+    }
+    setAdminLoading(true)
+    setAdminError('')
+    setAdminUserDetails(null)
+    const { data, error } = await supabase.functions.invoke('account-support', {
+      body: { action: 'admin_search_users', search: searchValue },
+    })
+    if (error || data?.error) {
+      setAdminError(data?.error || error?.message || 'Ulanyjyny tapyp bolmady.')
+      setAdminUsers([])
+    } else {
+      setAdminUsers(data.users || [])
+      if (!(data.users || []).length) setAdminError('Bu ID ýa-da telefon belgisi boýunça ulanyjy tapylmady.')
+    }
+    setAdminLoading(false)
+  }
+
+  async function openAdminUserDetails(target) {
+    if (!user?.isAdmin || !target?.id) return
+    setAdminUserDetailsLoading(true)
+    setAdminError('')
+    setAdminUserDetails(null)
+    const { data, error } = await supabase.functions.invoke('account-support', {
+      body: { action: 'admin_user_detail', userId: target.id },
+    })
+    if (error || data?.error) {
+      setAdminError(data?.error || error?.message || 'Ulanyjy maglumatlaryny ýükläp bolmady.')
+    } else {
+      setAdminUserDetails(data)
+    }
+    setAdminUserDetailsLoading(false)
   }
 
   // Read and validate the selected product image
@@ -1775,6 +1894,127 @@ function App() {
                     <div><small>Ret edildi</small><strong>{sellerProducts.filter((item) => item.status === 'rejected').length}</strong></div>
                   </div>
 
+                  <section className="admin-users-panel">
+                    <div className="admin-users-title-row">
+                      <div>
+                        <h3>Ulanyjylar we statistika</h3>
+                        <p>Hasaba alnanlar, şu wagt sahypadakylar we şu gün gelenler.</p>
+                      </div>
+                      <button type="button" className="secondary-button admin-refresh-button" onClick={loadAdminDashboard} disabled={adminLoading}>
+                        {adminLoading ? '...' : '⟳ Täzele'}
+                      </button>
+                    </div>
+
+                    <div className="admin-stat-grid">
+                      <div className="admin-stat-card">
+                        <span>Jemi hasaba alnan</span>
+                        <strong>{adminMetrics?.totalRegistered ?? '—'}</strong>
+                        <small>Ulanyjy hasaplary</small>
+                      </div>
+                      <div className="admin-stat-card is-online">
+                        <span>Häzir sahypada</span>
+                        <strong>{adminMetrics?.onlineNow ?? '—'}</strong>
+                        <small>Soňky 2 minutda işjeň</small>
+                      </div>
+                      <div className="admin-stat-card">
+                        <span>Şu gün geldiler</span>
+                        <strong>{adminMetrics?.todayVisitors ?? '—'}</strong>
+                        <small>{adminMetrics?.today || 'Şu gün'} · aýratyn brauzer / ulanyjy</small>
+                      </div>
+                    </div>
+                    <p className="admin-stats-footnote">
+                      Sanlar her 60 sekuntda täzelenýär. Onlaýn sany 2 minutlyk işjeňlige görä hasaplanýar.
+                    </p>
+
+                    <form className="admin-user-search" onSubmit={searchAdminUsers}>
+                      <input
+                        type="search"
+                        value={adminSearch}
+                        onChange={(event) => setAdminSearch(event.target.value)}
+                        placeholder="GuArKa ID (GK-000001) ýa-da +993 telefon..."
+                        aria-label="Ulanyjyny ID ýa-da telefon boýunça gözle"
+                      />
+                      <button type="submit" className="primary-button" disabled={adminLoading}>
+                        {adminLoading ? 'Gözlenýär...' : 'Gözle'}
+                      </button>
+                      {adminSearch && <button type="button" className="secondary-button" onClick={() => { setAdminSearch(''); setAdminUserDetails(null); loadAdminDashboard() }}>Arassala</button>}
+                    </form>
+                    {adminError && <p className="auth-error">{adminError}</p>}
+
+                    <div className="admin-user-list">
+                      <div className="admin-user-list-heading">
+                        <strong>{adminSearch.trim() ? 'Gözleg netijeleri' : 'Soňky hasaba alnanlar'}</strong>
+                        <span>{adminUsers.length}</span>
+                      </div>
+                      {adminLoading && !adminUsers.length ? (
+                        <p className="auth-description">Ulanyjylar ýüklenýär...</p>
+                      ) : adminUsers.length === 0 ? (
+                        <p className="auth-description">Görkezmäge ulanyjy ýok.</p>
+                      ) : adminUsers.map((item) => (
+                        <button type="button" className={'admin-user-row' + (adminUserDetails?.account?.id === item.id ? ' selected' : '')} key={item.id} onClick={() => openAdminUserDetails(item)}>
+                          <span className="admin-user-avatar">{item.avatarUrl ? <img src={item.avatarUrl} alt="" /> : '👤'}</span>
+                          <span className="admin-user-main">
+                            <strong>{item.displayName || item.username || 'Ulanyjy'}</strong>
+                            <small>{item.publicId || 'ID ýok'} · {item.phone || 'Telefon ýok'}</small>
+                          </span>
+                          <span className="admin-user-date">{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}</span>
+                        </button>
+                      ))}
+                    </div>
+
+                    {adminUserDetailsLoading && <p className="auth-description">Ulanyjy maglumatlary ýüklenýär...</p>}
+                    {adminUserDetails && (
+                      <div className="admin-user-detail">
+                        <div className="admin-user-detail-top">
+                          <div>
+                            <span className="admin-detail-kicker">Ulanyjy profili</span>
+                            <h4>{adminUserDetails.account.displayName || adminUserDetails.account.username || 'Ulanyjy'}</h4>
+                            <strong className="admin-detail-id">{adminUserDetails.account.publicId || 'ID ýok'}</strong>
+                          </div>
+                          <button type="button" className="secondary-button" onClick={() => setAdminUserDetails(null)}>Ýap</button>
+                        </div>
+                        <div className="admin-detail-grid">
+                          <div><small>Telefon</small><strong>{adminUserDetails.account.phone || '—'}</strong></div>
+                          <div><small>Ulanyjy ady</small><strong>{adminUserDetails.account.username ? '@' + adminUserDetails.account.username : '—'}</strong></div>
+                          <div><small>Hasaba alnan</small><strong>{adminUserDetails.account.createdAt ? new Date(adminUserDetails.account.createdAt).toLocaleString() : '—'}</strong></div>
+                          <div><small>Soňky giriş</small><strong>{adminUserDetails.account.lastSignInAt ? new Date(adminUserDetails.account.lastSignInAt).toLocaleString() : 'Entäk giren däl'}</strong></div>
+                          <div><small>Hasap görnüşi</small><strong>{adminUserDetails.account.role === 'admin' ? 'Administrator' : adminUserDetails.account.role === 'support_operator' ? 'Operator' : 'Adaty ulanyjy'}</strong></div>
+                          <div><small>Auth ID</small><strong className="admin-uuid">{adminUserDetails.account.id}</strong></div>
+                        </div>
+                        {adminUserDetails.account.bio && <p className="admin-user-bio">{adminUserDetails.account.bio}</p>}
+                        <div className="admin-detail-counts">
+                          <span><strong>{adminUserDetails.counts.products}</strong> Haryt</span>
+                          <span><strong>{adminUserDetails.counts.orders}</strong> Sargyt</span>
+                          <span><strong>{adminUserDetails.counts.reviews}</strong> Syn</span>
+                        </div>
+                        <h5>Harytlary</h5>
+                        {adminUserDetails.products.length ? adminUserDetails.products.map((item) => (
+                          <div className="admin-activity-row" key={item.id}>
+                            <strong>{item.name}</strong>
+                            <small>{item.game} · {item.category} · {item.price} {item.currency} · {item.status}</small>
+                          </div>
+                        )) : <p className="admin-empty-note">Haryt ýerleşdirmändir.</p>}
+                        <h5>Sargytlary</h5>
+                        {adminUserDetails.orders.length ? adminUserDetails.orders.map((item) => (
+                          <div className="admin-activity-row" key={item.id}>
+                            <strong>{item.product_name}</strong>
+                            <small>{item.price} {item.currency} · {item.status} · {item.buyer_id === adminUserDetails.account.id ? 'Alyjy' : 'Satyjy'}</small>
+                            <small className="admin-uuid">ID: {item.id}</small>
+                          </div>
+                        )) : <p className="admin-empty-note">Sargyt ýok.</p>}
+                        <h5>Satyjy synlary</h5>
+                        {adminUserDetails.reviews.length ? adminUserDetails.reviews.map((item) => (
+                          <div className="admin-activity-row" key={item.id}>
+                            <strong>★ {item.rating}/5</strong>
+                            <small>{item.comment || 'Teswir ýazylmady'}</small>
+                          </div>
+                        )) : <p className="admin-empty-note">Teswir ýok.</p>}
+                        <p className="admin-user-bio">Howpsuzlyk üçin parol hiç ýerde görkezilmeýär.</p>
+                      </div>
+                    )}
+                    {adminLastUpdated && <p className="admin-stats-footnote">Täzelenen wagty: {adminLastUpdated.toLocaleTimeString()}</p>}
+                  </section>
+
                   <div className="my-products" style={{ marginTop: 22, textAlign: 'left' }}>
                     <h3 style={{ marginBottom: 12 }}>Barlag garaşýan bildirişler</h3>
                     {sellerProducts.filter((item) => item.status === 'pending').length === 0 ? (
@@ -1980,6 +2220,14 @@ function App() {
                     GuArKa-daky hasabyňyz
                   </p>
                   <button type="button" className="secondary-button auth-submit" onClick={openProfileEditor}>✏️ Profili redaktirlemek</button>
+
+                  <div className="account-public-id">
+                    <div>
+                      <small>GuArKa ID</small>
+                      <strong>{myPublicId || 'ID ýüklenýär...'}</strong>
+                    </div>
+                    <span>Şu ID-ni goldaw ýa-da administrator bilen habarlaşanyňyzda ulanyp bilersiňiz.</span>
+                  </div>
 
                   <div className="account-details">
                     <div>
