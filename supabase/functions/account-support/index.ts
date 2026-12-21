@@ -299,7 +299,7 @@ Deno.serve(async (req: Request) => {
 
   // A signed-in user can read only their own wallet through this endpoint.
   if (action === "get_my_balance") {
-    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "").trim();
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
     if (!token.startsWith("eyJ")) return reply({ error: "Please sign in to view your balance." }, 401, origin);
     const { data, error } = await admin.auth.getUser(token);
     if (error || !data.user) return reply({ error: "Session is not valid. Please sign in again." }, 401, origin);
@@ -446,7 +446,7 @@ Deno.serve(async (req: Request) => {
     const description = typeof body.description === "string" ? body.description.trim() : "";
     const requestId = typeof body.requestId === "string" ? body.requestId : "";
 
-    if (!/^GK-\\d{6,}$/.test(publicId)) {
+    if (!/^GK-\d{6,}$/.test(publicId)) {
       return reply({ error: "Enter the user's GuArKa ID, for example GK-000001." }, 400, origin);
     }
     if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000 || Math.round(amount * 100) !== amount * 100) {
