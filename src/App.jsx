@@ -1566,37 +1566,57 @@ function App() {
             <small>Oýunlar · Harytlar · Sanly hyzmatlar</small>
           </div>
 
-          <div className="nav-actions">
+          <div className={'nav-actions' + (user ? ' signed-in-actions' : '')}>
             {user ? (
               <>
                 <button
-                  className="login"
+                  type="button"
+                  className="login nav-action-button nav-account-button"
                   onClick={() => setAuthMode('account')}
                 >
-                  👤 {user.name} {unreadTotal > 0 && <span style={{ display: 'inline-block', marginLeft: 6, padding: '2px 7px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 11 }}>{unreadTotal}</span>}
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>
+                  <span>{user.isAdmin ? 'Admin' : user.name}</span>
+                  {unreadTotal > 0 && <span className="nav-action-badge">{unreadTotal}</span>}
                 </button>
 
                 {user.isAdmin && (
                   <button
-                    className="login"
+                    type="button"
+                    className="login nav-action-button"
                     onClick={() => setAuthMode('admin')}
                   >
-                    🛡️ Admin paneli
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+                    <span>Admin paneli</span>
+                  </button>
+                )}
+
+                {(user.isSupportOperator || user.isAdmin) && (
+                  <button
+                    type="button"
+                    className="login nav-action-button nav-operator-button"
+                    onClick={() => openSupport(null, 'buyer')}
+                  >
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13v-1a9 9 0 0 1 18 0v1"/><rect x="2.5" y="12" width="4.3" height="7" rx="2"/><rect x="17.2" y="12" width="4.3" height="7" rx="2"/><path d="M18 19c-.5 2-2.2 2.5-5 2.5h-1"/></svg>
+                    <span>Operator paneli</span>
                   </button>
                 )}
 
                 <button
-                  className="login"
+                  type="button"
+                  className="login nav-action-button"
                   onClick={() => setAuthMode('seller')}
                 >
-                  🏪 Satyjy bol
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>
+                  <span>Satyjy bol</span>
                 </button>
 
                 <button
-                  className="primary-button"
+                  type="button"
+                  className="primary-button nav-action-button nav-logout-button"
                   onClick={logout}
                 >
-                  Çykmak
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5"/><path d="M14 8l4 4-4 4"/><path d="M8 12h10"/></svg>
+                  <span>Çykmak</span>
                 </button>
               </>
             ) : (
