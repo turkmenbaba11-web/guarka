@@ -1975,9 +1975,11 @@ function App() {
                         </div>
                         <div className="admin-detail-grid">
                           <div><small>Telefon</small><strong>{adminUserDetails.account.phone || '—'}</strong></div>
+                          <div><small>E-poçta</small><strong>{adminUserDetails.account.email || 'Ýok'}</strong></div>
                           <div><small>Ulanyjy ady</small><strong>{adminUserDetails.account.username ? '@' + adminUserDetails.account.username : '—'}</strong></div>
                           <div><small>Hasaba alnan</small><strong>{adminUserDetails.account.createdAt ? new Date(adminUserDetails.account.createdAt).toLocaleString() : '—'}</strong></div>
                           <div><small>Soňky giriş</small><strong>{adminUserDetails.account.lastSignInAt ? new Date(adminUserDetails.account.lastSignInAt).toLocaleString() : 'Entäk giren däl'}</strong></div>
+                          <div><small>Telefon tassyklanan</small><strong>{adminUserDetails.account.phoneConfirmedAt ? 'Hawa' : 'Ýok'}</strong></div>
                           <div><small>Hasap görnüşi</small><strong>{adminUserDetails.account.role === 'admin' ? 'Administrator' : adminUserDetails.account.role === 'support_operator' ? 'Operator' : 'Adaty ulanyjy'}</strong></div>
                           <div><small>Auth ID</small><strong className="admin-uuid">{adminUserDetails.account.id}</strong></div>
                         </div>
@@ -2006,7 +2008,7 @@ function App() {
                         {adminUserDetails.reviews.length ? adminUserDetails.reviews.map((item) => (
                           <div className="admin-activity-row" key={item.id}>
                             <strong>★ {item.rating}/5</strong>
-                            <small>{item.comment || 'Teswir ýazylmady'}</small>
+                            <small>{item.seller_id === adminUserDetails.account.id ? 'Satyjy hökmünde alnan syn' : 'Alyjy hökmünde ýazylan syn'} · {item.comment || 'Teswir ýazylmady'}</small>
                           </div>
                         )) : <p className="admin-empty-note">Teswir ýok.</p>}
                         <p className="admin-user-bio">Howpsuzlyk üçin parol hiç ýerde görkezilmeýär.</p>
