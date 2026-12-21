@@ -1224,3 +1224,118 @@
   .admin-detail-counts span{padding:8px 5px}
   .account-public-id{padding:11px 12px}
 }
+
+
+/* GuArKa wallet for every user profile */
+.wallet-card{
+  margin:16px 0;
+  padding:17px;
+  overflow:hidden;
+  border:1px solid #287dc4;
+  border-radius:18px;
+  background:
+    radial-gradient(circle at 88% 8%,#087bff35,transparent 36%),
+    linear-gradient(130deg,#10294c,#0d1b32 62%,#111a35);
+  box-shadow:inset 0 1px 0 #ffffff17,0 12px 30px #0003;
+  text-align:left;
+}
+.wallet-topline{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.wallet-topline>div{display:flex;flex-direction:column;gap:7px}
+.wallet-topline small{color:#86acd8;font-size:10px;font-weight:850;letter-spacing:1.2px}
+.wallet-topline strong{color:#f4f8ff;font-size:32px;line-height:1;font-weight:900;letter-spacing:-.7px}
+.wallet-topline strong span{color:#71d5ff;font-size:17px;letter-spacing:0}
+.wallet-add-button{
+  flex:none;
+  width:49px;height:49px;
+  display:grid;place-items:center;
+  border:1px solid #79ddff;
+  border-radius:15px;
+  background:linear-gradient(145deg,#168fff,#0862dd);
+  color:#fff;
+  font-size:32px;
+  line-height:1;
+  font-weight:500;
+  box-shadow:0 0 0 4px #198cff20,0 7px 20px #087bff55;
+}
+.wallet-add-button:hover{filter:brightness(1.13);transform:translateY(-1px)}
+.wallet-bottomline{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:14px;
+  padding-top:12px;
+  border-top:1px solid #ffffff1b;
+}
+.wallet-bottomline>span{color:#9cb5d6;font-size:11px}
+.wallet-bottomline button{
+  border:0;background:transparent;color:#7fddff;
+  font-size:11px;font-weight:850;
+}
+.wallet-history{margin-top:14px;padding-top:12px;border-top:1px solid #ffffff1b}
+.wallet-history>strong{display:block;color:#dcecff;font-size:12px;margin-bottom:8px}
+.wallet-history-row{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:9px 0;
+  border-bottom:1px solid #ffffff12;
+}
+.wallet-history-row:last-child{border-bottom:0}
+.wallet-history-row>span{display:flex;flex-direction:column;gap:4px;min-width:0}
+.wallet-history-row b{color:#67e1b4;font-size:12px}
+.wallet-history-row small{color:#94aaca;font-size:10px;overflow-wrap:anywhere}
+.wallet-history-row time{flex:none;color:#8099bb;font-size:10px}
+
+/* Admin-only balance credit form and transaction history */
+.admin-wallet-panel{
+  margin:15px 0 18px;
+  padding:14px;
+  border:1px solid #28609a;
+  border-radius:15px;
+  background:linear-gradient(145deg,#102541,#0b172b);
+}
+.admin-wallet-balance{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px;
+  border:1px solid #226d87;
+  border-radius:12px;
+  background:linear-gradient(120deg,#0e3944,#102544);
+}
+.admin-wallet-balance>div{display:flex;flex-direction:column;gap:5px}
+.admin-wallet-balance small{color:#8cb5d1;font-size:10px}
+.admin-wallet-balance strong{color:#f4fcff;font-size:22px;letter-spacing:-.4px}
+.admin-wallet-balance>div>span{color:#65d5ff;font-size:11px;font-weight:850;letter-spacing:.8px}
+.admin-wallet-icon{
+  width:40px;height:40px;flex:none;display:grid;place-items:center;
+  border:1px solid #5cc5dd;border-radius:13px;
+  background:#14718b;color:#ddfbff;font-size:22px;font-weight:900;
+}
+.admin-wallet-panel>h5{margin:14px 0 5px}
+.admin-wallet-panel>p{margin:0 0 10px;color:#91a9c8;font-size:11px;line-height:1.45}
+.admin-wallet-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.admin-wallet-form .auth-field{margin:0;min-width:0;font-size:11px}
+.admin-wallet-form input{
+  display:block;width:100%;min-width:0;margin-top:5px;padding:10px;
+  border:1px solid #2e4a6e;border-radius:10px;background:#081629;color:#f2f7ff;
+  font-size:12px;box-sizing:border-box;
+}
+.admin-wallet-form .auth-submit{grid-column:1/-1;margin-top:2px}
+.admin-wallet-form .auth-error,.admin-wallet-form .recovery-success-message{grid-column:1/-1}
+.admin-wallet-history-row{padding:10px 0}
+.admin-wallet-history-row b{color:#61e0b0}
+@media(max-width:620px){
+  .wallet-card{padding:14px;border-radius:16px}
+  .wallet-topline strong{font-size:28px}
+  .wallet-topline strong span{font-size:15px}
+  .wallet-add-button{width:44px;height:44px;font-size:29px}
+  .admin-wallet-panel{padding:11px}
+  .admin-wallet-form{grid-template-columns:1fr}
+  .admin-wallet-form .auth-submit{grid-column:auto}
+  .admin-wallet-balance strong{font-size:19px}
+}
