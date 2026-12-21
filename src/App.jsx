@@ -671,6 +671,14 @@ function MobileBottomNav({ onHome, onSearch, onOrders, onSupport, onProfile, unr
 }
 
 function App() {
+  const [visitorKey] = useState(() => (
+    window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+          const random = Math.random() * 16 | 0
+          return (char === 'x' ? random : (random & 3 | 8)).toString(16)
+        })
+  ))
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('Ählisi')
   const [selected, setSelected] = useState(null)
@@ -1037,17 +1045,6 @@ function App() {
   }, [user?.id])
 
   useEffect(() => {
-    let visitorKey = window.localStorage.getItem('guarka_visitor_key')
-    if (!visitorKey) {
-      visitorKey = window.crypto?.randomUUID
-        ? window.crypto.randomUUID()
-        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
-            const random = Math.random() * 16 | 0
-            return (char === 'x' ? random : (random & 3 | 8)).toString(16)
-          })
-      window.localStorage.setItem('guarka_visitor_key', visitorKey)
-    }
-
     let active = true
     const sendHeartbeat = async () => {
       if (!active) return
@@ -1063,7 +1060,7 @@ function App() {
       active = false
       window.clearInterval(heartbeat)
     }
-  }, [user?.id])
+  }, [user?.id, visitorKey])
 
   useEffect(() => {
     if (!user?.id) {
@@ -1919,7 +1916,7 @@ function App() {
                       <div className="admin-stat-card">
                         <span>Şu gün geldiler</span>
                         <strong>{adminMetrics?.todayVisitors ?? '—'}</strong>
-                        <small>{adminMetrics?.today || 'Şu gün'} · aýratyn brauzer / ulanyjy</small>
+                        <small>{adminMetrics?.today || 'Şu gün'} · sessiýalar / hasaplar</small>
                       </div>
                     </div>
                     <p className="admin-stats-footnote">
