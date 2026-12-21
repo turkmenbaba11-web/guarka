@@ -824,3 +824,94 @@
   .guest-auth-actions .login{min-width:68px}
   .guest-auth-actions .primary-button{min-width:91px}
 }
+
+
+/* Bottom navigation matching the GuArKa reference: dark dock, thin line icons */
+@media(max-width:620px){
+  .mobile-bottom-nav{
+    left:10px;
+    right:10px;
+    bottom:calc(9px + env(safe-area-inset-bottom));
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    align-items:center;
+    gap:2px;
+    min-height:78px;
+    padding:7px 8px 6px;
+    border:1px solid #2862a2;
+    border-radius:27px;
+    background:
+      radial-gradient(ellipse at 12% 0%,#1455a63d,transparent 42%),
+      linear-gradient(110deg,rgba(5,20,47,.97),rgba(7,18,42,.97) 52%,rgba(9,20,49,.97));
+    color:#c1d2f3;
+    box-shadow:
+      0 0 0 1px #0e4b9433,
+      0 -3px 22px #087bff22,
+      0 12px 35px #0009,
+      inset 0 1px 0 #ffffff17;
+    backdrop-filter:blur(18px);
+    -webkit-backdrop-filter:blur(18px);
+  }
+  .mobile-bottom-item{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    width:100%;
+    min-width:0;
+    min-height:63px;
+    padding:4px 1px 3px;
+    border:0;
+    border-radius:17px;
+    background:transparent;
+    color:#c3d2ee;
+    font-size:12px;
+    font-weight:650;
+    line-height:1.15;
+    letter-spacing:-.1px;
+    white-space:nowrap;
+    transition:color .18s ease,background .18s ease,filter .18s ease;
+  }
+  .mobile-bottom-icon{
+    display:block;
+    width:32px;
+    height:32px;
+    flex:none;
+    color:currentColor;
+    stroke:currentColor;
+    filter:drop-shadow(0 1px 2px #0005);
+  }
+  .mobile-bottom-item.active{
+    color:#23caff;
+    background:radial-gradient(ellipse at 50% 20%,#087dff45,transparent 72%);
+    text-shadow:0 0 14px #11aaff88;
+  }
+  .mobile-bottom-item.active .mobile-bottom-icon{
+    filter:drop-shadow(0 0 7px #00aaffaa) drop-shadow(0 0 14px #087bff55);
+  }
+  .mobile-bottom-item:active{background:#1b5b9c33}
+  .mobile-bottom-badge{
+    position:absolute;
+    top:1px;
+    right:calc(50% - 27px);
+    min-width:16px;
+    height:16px;
+    padding:0 4px;
+    display:grid;
+    place-items:center;
+    border:1px solid #09152d;
+    border-radius:99px;
+    background:#ed4562;
+    color:#fff;
+    font-size:9px;
+    font-weight:900;
+    text-shadow:none;
+  }
+}
+@media(max-width:380px){
+  .mobile-bottom-nav{left:6px;right:6px;min-height:73px;padding:6px 5px}
+  .mobile-bottom-item{font-size:10px;gap:2px}
+  .mobile-bottom-icon{width:29px;height:29px}
+}
