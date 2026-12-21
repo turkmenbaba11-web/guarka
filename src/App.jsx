@@ -190,15 +190,15 @@ function PromoCarousel() {
 }
 
 
-function SupportCenter({ user, isOperator, initialOrder, initialType, onClose }) {
+function SupportCenter({ user, isOperator, initialOrder, initialType, initialTopic, onClose }) {
   const [conversations, setConversations] = useState([])
   const [activeConversation, setActiveConversation] = useState(null)
   const [messages, setMessages] = useState([])
   const [requesterType, setRequesterType] = useState(initialType || 'buyer')
-  const [subject, setSubject] = useState(initialOrder ? 'Sargyt boýunça kömek: ' + initialOrder.product_name : '')
-  const [openingMessage, setOpeningMessage] = useState(initialOrder ? 'Şu sargyt boýunça kömek gerek: ' + initialOrder.product_name : '')
+  const [subject, setSubject] = useState(initialOrder ? 'Sargyt boýunça kömek: ' + initialOrder.product_name : initialTopic ? 'Balansy doldurmak' : '')
+  const [openingMessage, setOpeningMessage] = useState(initialOrder ? 'Şu sargyt boýunça kömek gerek: ' + initialOrder.product_name : initialTopic || '')
   const [draft, setDraft] = useState('')
-  const [showNew, setShowNew] = useState(Boolean(initialOrder))
+  const [showNew, setShowNew] = useState(Boolean(initialOrder || initialTopic))
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
@@ -685,6 +685,7 @@ function App() {
   const [supportOpen, setSupportOpen] = useState(false)
   const [supportInitialOrder, setSupportInitialOrder] = useState(null)
   const [supportInitialType, setSupportInitialType] = useState('buyer')
+  const [supportInitialTopic, setSupportInitialTopic] = useState('')
 
   // Products are loaded from the shared Supabase database.
   const [sellerProducts, setSellerProducts] = useState([])
@@ -1021,6 +1022,15 @@ function App() {
   const [adminPasswordNotice, setAdminPasswordNotice] = useState('')
   const [adminPasswordError, setAdminPasswordError] = useState('')
   const [myPublicId, setMyPublicId] = useState('')
+  const [myBalance, setMyBalance] = useState(null)
+  const [balanceTransactions, setBalanceTransactions] = useState([])
+  const [balanceLoading, setBalanceLoading] = useState(false)
+  const [balanceError, setBalanceError] = useState('')
+  const [adminCreditAmount, setAdminCreditAmount] = useState('')
+  const [adminCreditDescription, setAdminCreditDescription] = useState('Balansy doldurmak boýunça ýüz tutma')
+  const [adminCreditBusy, setAdminCreditBusy] = useState(false)
+  const [adminCreditError, setAdminCreditError] = useState('')
+  const [adminCreditNotice, setAdminCreditNotice] = useState('')
   const [adminMetrics, setAdminMetrics] = useState(null)
   const [adminUsers, setAdminUsers] = useState([])
   const [adminSearch, setAdminSearch] = useState('')
@@ -1030,10 +1040,11 @@ function App() {
   const [adminUserDetailsLoading, setAdminUserDetailsLoading] = useState(false)
   const [adminLastUpdated, setAdminLastUpdated] = useState(null)
 
-  function openSupport(order = null, requesterType = 'buyer') {
+  function openSupport(order = null, requesterType = 'buyer', initialTopic = '') {
     if (!user?.id) { setAuthMode('login'); return }
     setSupportInitialOrder(order)
     setSupportInitialType(requesterType)
+    setSupportInitialTopic(initialTopic)
     setSupportOpen(true)
   }
 
@@ -1065,6 +1076,8 @@ function App() {
   useEffect(() => {
     if (!user?.id) {
       setMyPublicId('')
+      setMyBalance(null)
+      setBalanceTransactions([])
       return
     }
     let active = true
@@ -1075,6 +1088,7 @@ function App() {
       .then(({ data, error }) => {
         if (active && !error) setMyPublicId(data?.public_id || '')
       })
+    loadMyBalance(active)
     return () => { active = false }
   }, [user?.id])
 
@@ -1203,6 +1217,59 @@ function App() {
     } finally {
       setAuthLoading(false)
     }
+  }
+
+  async function loadMyBalance(isActive = true) {
+    if (!user?.id) return
+    setBalanceLoading(true)
+    setBalanceError('')
+    const { data, error } = await supabase.functions.invoke('account-support', {
+      body: { action: 'get_my_balance' },
+    })
+    if (!isActive) return
+    if (error || data?.error) {
+      setBalanceError(data?.error || error?.message || 'Balansy ýükläp bolmady.')
+    } else {
+      setMyBalance(Number(data.balance || 0))
+      setBalanceTransactions(data.transactions || [])
+    }
+    setBalanceLoading(false)
+  }
+
+  async function submitAdminBalanceCredit(event) {
+    event.preventDefault()
+    if (!user?.isAdmin || !adminUserDetails?.account?.publicId || adminCreditBusy) return
+    setAdminCreditBusy(true)
+    setAdminCreditError('')
+    setAdminCreditNotice('')
+    const requestId = window.crypto?.randomUUID
+      ? window.crypto.randomUUID()
+      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (char) => {
+          const random = Math.random() * 16 | 0
+          return (char === 'x' ? random : (random & 3 | 8)).toString(16)
+        })
+    const { data, error } = await supabase.functions.invoke('account-support', {
+      body: {
+        action: 'admin_credit_balance',
+        publicId: adminUserDetails.account.publicId,
+        amount: adminCreditAmount,
+        description: adminCreditDescription,
+        requestId,
+      },
+    })
+    if (error || data?.error) {
+      setAdminCreditError(data?.error || error?.message || 'Balansy dolduryp bolmady.')
+    } else {
+      setAdminUserDetails((current) => current ? ({
+        ...current,
+        balance: Number(data.balance || 0),
+        balanceCurrency: data.currency || 'TMT',
+        balanceTransactions: data.transactions || [],
+      }) : current)
+      setAdminCreditNotice('Balans üstünlikli dolduryldy. Täze balans: ' + Number(data.balance || 0).toFixed(2) + ' TMT')
+      setAdminCreditAmount('')
+    }
+    setAdminCreditBusy(false)
   }
 
   async function changeUserPassword(event) {
@@ -1986,6 +2053,40 @@ function App() {
                           <span><strong>{adminUserDetails.counts.orders}</strong> Sargyt</span>
                           <span><strong>{adminUserDetails.counts.reviews}</strong> Syn</span>
                         </div>
+
+                        <div className="admin-wallet-panel">
+                          <div className="admin-wallet-balance">
+                            <div>
+                              <small>Ulanyjynyň balansy</small>
+                              <strong>{Number(adminUserDetails.balance || 0).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} {adminUserDetails.balanceCurrency || 'TMT'}</strong>
+                              <span>{adminUserDetails.account.publicId}</span>
+                            </div>
+                            <span className="admin-wallet-icon">₮</span>
+                          </div>
+                          <h5>Balansy doldurmak</h5>
+                          <p>Diňe administrator bu ID boýunça ulanyjynyň balansyna pul goşup biler. Her amal taryhda saklanýar.</p>
+                          <form onSubmit={submitAdminBalanceCredit} className="admin-wallet-form">
+                            <label className="auth-field">Goşuljak möçber (TMT)
+                              <input type="number" inputMode="decimal" min="0.01" max="10000000" step="0.01" value={adminCreditAmount} onChange={(event) => setAdminCreditAmount(event.target.value)} placeholder="Meselem: 100" required />
+                            </label>
+                            <label className="auth-field">Amalyň düşündirişi
+                              <input type="text" maxLength={300} minLength={3} value={adminCreditDescription} onChange={(event) => setAdminCreditDescription(event.target.value)} required />
+                            </label>
+                            {adminCreditError && <p className="auth-error">{adminCreditError}</p>}
+                            {adminCreditNotice && <p className="recovery-success-message">{adminCreditNotice}</p>}
+                            <button type="submit" className="primary-button auth-submit" disabled={adminCreditBusy || !(Number(adminCreditAmount) > 0) || adminCreditDescription.trim().length < 3}>
+                              {adminCreditBusy ? 'Goşulýar...' : '＋ Balansa pul goş'}
+                            </button>
+                          </form>
+                          <h5>Balans amallarynyň taryhy</h5>
+                          {adminUserDetails.balanceTransactions?.length ? adminUserDetails.balanceTransactions.map((transaction) => (
+                            <div className="wallet-history-row admin-wallet-history-row" key={transaction.id}>
+                              <span><b>+{Number(transaction.amount).toFixed(2)} TMT</b><small>{transaction.description}</small><small className="admin-uuid">Admin ID: {transaction.created_by}</small></span>
+                              <time>{new Date(transaction.created_at).toLocaleString()}</time>
+                            </div>
+                          )) : <p className="admin-empty-note">Entäk balans doldurylmady.</p>}
+                        </div>
+
                         <h5>Harytlary</h5>
                         {adminUserDetails.products.length ? adminUserDetails.products.map((item) => (
                           <div className="admin-activity-row" key={item.id}>
@@ -2219,6 +2320,39 @@ function App() {
                     GuArKa-daky hasabyňyz
                   </p>
                   <button type="button" className="secondary-button auth-submit" onClick={openProfileEditor}>✏️ Profili redaktirlemek</button>
+
+                  <div className="wallet-card">
+                    <div className="wallet-topline">
+                      <div>
+                        <small>MENIŇ BALANSYM</small>
+                        <strong>{balanceLoading ? '...' : (myBalance ?? 0).toLocaleString('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span>TMT</span></strong>
+                      </div>
+                      <button
+                        type="button"
+                        className="wallet-add-button"
+                        aria-label="Balansy doldurmak"
+                        onClick={() => openSupport(null, 'buyer', 'Salam! Men balansymy doldurmak isleýärin.\nMeniň GuArKa ID: ' + (myPublicId || 'ID-ni anyklap beriň') + '\nHaýyş, balansy doldurmak boýunça kömek ediň.')}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <div className="wallet-bottomline">
+                      <span>GuArKa hasabyňyzyň serişdeleri</span>
+                      <button type="button" onClick={() => openSupport(null, 'buyer', 'Salam! Men balansymy doldurmak isleýärin.\nMeniň GuArKa ID: ' + (myPublicId || 'ID-ni anyklap beriň') + '\nHaýyş, balansy doldurmak boýunça kömek ediň.')}>Balansy doldurmak</button>
+                    </div>
+                    {balanceError && <p className="auth-error">{balanceError}</p>}
+                    {balanceTransactions.length > 0 && (
+                      <div className="wallet-history">
+                        <strong>Soňky amallar</strong>
+                        {balanceTransactions.slice(0, 5).map((transaction) => (
+                          <div className="wallet-history-row" key={transaction.id}>
+                            <span><b>+{Number(transaction.amount).toFixed(2)} TMT</b><small>{transaction.description}</small></span>
+                            <time>{new Date(transaction.created_at).toLocaleDateString()}</time>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
 
                   <div className="account-public-id">
                     <div>
@@ -2468,7 +2602,8 @@ function App() {
           isOperator={Boolean(user.isSupportOperator || user.isAdmin)}
           initialOrder={supportInitialOrder}
           initialType={supportInitialType}
-          onClose={() => { setSupportOpen(false); setSupportInitialOrder(null) }}
+          initialTopic={supportInitialTopic}
+          onClose={() => { setSupportOpen(false); setSupportInitialOrder(null); setSupportInitialTopic('') }}
         />
       )}
 
