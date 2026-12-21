@@ -894,7 +894,14 @@ function App() {
     if (error) {
       alert('Sargyt ýagdaýyny üýtgetmek başartmady: ' + error.message)
     } else {
-      await loadOrders()
+      await Promise.all([loadOrders(), loadMyBalance()])
+      if (nextStatus === 'rejected' || nextStatus === 'cancelled') {
+        alert('Sargyt ýatyryldy. Alyjynyň puly balansyna awtomatiki gaýtaryldy.')
+      } else if (nextStatus === 'completed') {
+        alert('Sargyt tassyklandy. Harydyň bahasy satyjynyň balansyna geçirildi.')
+      } else if (nextStatus === 'awaiting_confirmation') {
+        alert('Hyzmat ýerine ýetirildi. Alyjy tassyklansoň, pul satyjynyň balansyna geçiriler.')
+      }
     }
     setOrderActionLoading('')
   }
@@ -1100,10 +1107,22 @@ function App() {
         setNotifications((current) => [payload.new, ...current.filter((item) => item.id !== payload.new.id)])
         loadOrders()
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, () => { loadOrders() })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, (payload) => {
+        if (payload.new?.buyer_id === user.id || payload.new?.seller_id === user.id) {
+          loadOrders()
+          loadMyBalance()
+        }
+      })
       .subscribe()
     return () => { supabase.removeChannel(channel) }
   }, [user?.id])
+
+  useEffect(() => {
+    if (!user?.id || authMode !== 'account') return
+    loadMyBalance()
+    const refreshBalance = window.setInterval(() => loadMyBalance(), 30000)
+    return () => window.clearInterval(refreshBalance)
+  }, [authMode, user?.id])
 
   useEffect(() => {
     if (authMode !== 'admin' || !user?.isAdmin) return
@@ -1507,7 +1526,7 @@ function App() {
     }
 
     setSelected(null)
-    await loadOrders()
+    await Promise.all([loadOrders(), loadMyBalance()])
     setOrderMessage('Sargydyňyz üstünlikli döredildi!')
     setAuthMode('account')
   }
@@ -1843,7 +1862,7 @@ function App() {
               </strong>
 
               <p className="demo-note">
-                Sargyt döredilenden soň satyjy siziň sargydyňyzy görer. Häzirlikçe onlaýn töleg goşulmady.
+                Satyn alanyňyzda harydyň bahasy balansyňyzdan tutulýar. Satyjy sargydy kabul edenden soň, harydy taýýarlaýar.
               </p>
 
               {orderMessage && (
@@ -2480,6 +2499,8 @@ function App() {
                       <div key={order.id} className="my-product-row" style={{ padding: 12, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12 }}>
                         <strong>{order.product_name}</strong>
                         <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Satyjynyň jogabyna garaşylýar', accepted: 'Satyjy kabul etdi', rejected: 'Satyjy ret etdi', awaiting_confirmation: 'Siziň tassyklamagyňyza garaşylýar', disputed: 'Goldawa ýüz tutuldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
+                        {order.status === 'rejected' && <small className="order-settlement-note refunded">✓ Töleg balansyňyza yzyna gaýtaryldy.</small>}
+                        {order.status === 'completed' && <small className="order-settlement-note paid">✓ Töleg satyja geçirildi.</small>}
                         {unreadForOrder(order.id) > 0 && <span style={{ display: 'inline-block', marginTop: 6, padding: '3px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadForOrder(order.id)} okalmadyk habar</span>}
                         {order.status === 'awaiting_confirmation' && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.1)' }}><strong>Barlaň we 3 sagadyň dowamynda jogap beriň.</strong><p style={{ margin: '5px 0', fontSize: 13 }}>Haryt dogry bolsa tassyklaň. Mesele bar bolsa jedel açyň we goldaw gullugyna ýüz tutuň.</p>{order.confirmation_deadline && <small style={{ display: 'block', opacity: .75, marginBottom: 8 }}>Jogap möhleti: {new Date(order.confirmation_deadline).toLocaleString()}</small>}<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" className="primary-button" onClick={() => updateOrderStatus(order, 'completed')}>✓ Sargydy tassykla</button><button type="button" className="secondary-button" onClick={() => openSupport(order, 'buyer')}>🎧 Goldaw bilen habarlaş</button></div></div>}
                         {order.status === 'completed' && (
@@ -2507,6 +2528,8 @@ function App() {
                       <div key={order.id} className="my-product-row" style={{ padding: 12, marginBottom: 10, border: '1px solid rgba(255,255,255,.12)', borderRadius: 12 }}>
                         <strong>{order.product_name}</strong>
                         <small style={{ display: 'block', opacity: .7 }}>{order.price} {order.currency} · {({ pending: 'Täze sargyt', accepted: 'Kabul edildi', rejected: 'Ret edildi', awaiting_confirmation: 'Alyjynyň tassyklamagyna garaşýar', disputed: 'Goldawa ýüz tutuldy', completed: 'Tamamlandy', cancelled: 'Bes edildi' })[order.status] || order.status}</small>
+                        {order.status === 'awaiting_confirmation' && <small className="order-settlement-note pending-payout">Töleg alyjy tassyklandan soň balansyňyza geçiriler.</small>}
+                        {order.status === 'completed' && <small className="order-settlement-note paid">✓ {Number(order.price).toFixed(2)} TMT balansyňyza geçirildi.</small>}
                         {unreadForOrder(order.id) > 0 && <span style={{ display: 'inline-block', marginTop: 6, padding: '3px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadForOrder(order.id)} okalmadyk habar</span>}
                         <small style={{ display: 'block', opacity: .65 }}>Sargyt ID: {order.id}</small>
                         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 10 }}>
