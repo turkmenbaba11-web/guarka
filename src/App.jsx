@@ -1368,14 +1368,16 @@ function App() {
                   className="login"
                   onClick={() => setAuthMode('login')}
                 >
-                  Giriş
+                  <span className="auth-button-icon" aria-hidden="true">↪</span>
+                  <span>Giriş</span>
                 </button>
 
                 <button
                   className="primary-button"
                   onClick={() => setAuthMode('register')}
                 >
-                  Agza bol
+                  <span className="auth-button-icon" aria-hidden="true">♟+</span>
+                  <span>Agza bol</span>
                 </button>
               </div>
             )}
