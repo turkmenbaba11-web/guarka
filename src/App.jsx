@@ -532,8 +532,29 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, onClose })
 }
 
 
+function TurkmenPhoneField({ value, onChange, placeholder = '6XXXXXXX', autoComplete = 'tel' }) {
+  const digits = String(value || '').replace(/\\D/g, '')
+  const localNumber = digits.startsWith('993') ? digits.slice(3) : digits
+
+  return (
+    <div className="turkmen-phone-input">
+      <span className="turkmen-phone-prefix">+993</span>
+      <input
+        type="tel"
+        inputMode="numeric"
+        value={localNumber}
+        onChange={(event) => onChange('+993' + event.target.value.replace(/\\D/g, '').slice(0, 8))}
+        placeholder={placeholder}
+        autoComplete={autoComplete}
+        maxLength={8}
+        required
+      />
+    </div>
+  )
+}
+
 function PasswordRecoveryDialog({ initialPhone, onClose }) {
-  const [phone, setPhone] = useState(initialPhone || '')
+  const [phone, setPhone] = useState(initialPhone || '+993')
   const [message, setMessage] = useState('Açar sözümi ýatdan çykardym. Hasabymy dikeltmäge kömek ediň.')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -572,7 +593,7 @@ function PasswordRecoveryDialog({ initialPhone, onClose }) {
             <p className="auth-description">Telefon belgiňizi we meseläňizi ýazyň. Goldaw topary ýüz tutmaňyzy görer.</p>
             <form onSubmit={submitRequest}>
               <label className="auth-field">Telefon belgisi
-                <input type="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+9936XXXXXXX" autoComplete="tel" required />
+                <TurkmenPhoneField value={phone} onChange={setPhone} />
               </label>
               <label className="auth-field">Habaryňyz
                 <textarea value={message} onChange={(event) => setMessage(event.target.value)} rows={4} maxLength={1000} required />
@@ -959,7 +980,7 @@ function App() {
   // Supabase session is the source of truth for signed-in users.
   const [user, setUser] = useState(null)
   const [authMode, setAuthMode] = useState(null)
-  const [phone, setPhone] = useState('')
+  const [phone, setPhone] = useState('+993')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [profileName, setProfileName] = useState('')
@@ -1101,7 +1122,7 @@ function App() {
       }
 
       setAuthMode(null)
-      setPhone('')
+      setPhone('+993')
       setPassword('')
       setDisplayName('')
     } catch (error) {
@@ -1765,7 +1786,7 @@ function App() {
                     <p className="auth-description">Ulanyjynyň telefon belgisini we täze paroly giriziň. Ilki bilen hasabyň eýesiniň şahsyýetini goldaw arkaly tassyklaň.</p>
                     <form onSubmit={changeUserPassword}>
                       <label className="auth-field">Ulanyjynyň telefon belgisi
-                        <input type="tel" value={adminPasswordPhone} onChange={(event) => setAdminPasswordPhone(event.target.value)} placeholder="+9936XXXXXXX" required />
+                        <TurkmenPhoneField value={adminPasswordPhone} onChange={setAdminPasswordPhone} />
                       </label>
                       <label className="auth-field">Täze parol
                         <input type="password" value={adminPasswordValue} onChange={(event) => setAdminPasswordValue(event.target.value)} minLength={6} maxLength={72} placeholder="Iň azyndan 6 belgi" required />
@@ -2095,14 +2116,7 @@ function App() {
                     <label className="auth-field">
                       Telefon belgisi
 
-                      <input
-                        type="tel"
-                        placeholder="+9936XXXXXXX"
-                        value={phone}
-                        onChange={(event) => setPhone(event.target.value)}
-                        autoComplete="tel"
-                        required
-                      />
+                      <TurkmenPhoneField value={phone} onChange={setPhone} />
                     </label>
 
                     <label className="auth-field">
