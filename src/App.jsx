@@ -591,25 +591,44 @@ function PasswordRecoveryDialog({ initialPhone, onClose }) {
 function MobileBottomNav({ onHome, onSearch, onOrders, onSupport, onProfile, unreadTotal = 0 }) {
   return (
     <nav className="mobile-bottom-nav" aria-label="Sahypa nawigasiýasy">
-      <button type="button" className="mobile-bottom-item active" onClick={onHome}>
-        <span className="mobile-bottom-icon">⌂</span>
+      <button type="button" className="mobile-bottom-item active" onClick={onHome} aria-current="page">
+        <svg className="mobile-bottom-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 10.8 12 3l9 7.8v9.1a1.1 1.1 0 0 1-1.1 1.1h-5.2v-6.3H9.3V21H4.1A1.1 1.1 0 0 1 3 19.9z" fill="currentColor" stroke="currentColor" strokeWidth="1.2" strokeLinejoin="round"/>
+          <path d="M10 21v-5.9h4V21" fill="none" stroke="#07152b" strokeWidth="1.3" strokeLinejoin="round"/>
+        </svg>
         <span>Baş sahypa</span>
       </button>
       <button type="button" className="mobile-bottom-item" onClick={onSearch}>
-        <span className="mobile-bottom-icon">⌕</span>
+        <svg className="mobile-bottom-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" strokeWidth="1.8"/>
+          <path d="m16 16 4.3 4.3" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+        </svg>
         <span>Gözle</span>
       </button>
       <button type="button" className="mobile-bottom-item" onClick={onOrders}>
-        <span className="mobile-bottom-icon">▣</span>
+        <svg className="mobile-bottom-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 4h2l2.1 11.1a2 2 0 0 0 2 1.6h8.5a2 2 0 0 0 1.9-1.5L21 8H6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+          <circle cx="9.5" cy="20" r="1.25" fill="currentColor"/>
+          <circle cx="18" cy="20" r="1.25" fill="currentColor"/>
+        </svg>
         <span>Sargytlar</span>
         {unreadTotal > 0 && <span className="mobile-bottom-badge">{unreadTotal > 9 ? '9+' : unreadTotal}</span>}
       </button>
       <button type="button" className="mobile-bottom-item" onClick={onSupport}>
-        <span className="mobile-bottom-icon">♧</span>
+        <svg className="mobile-bottom-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 13v-1a9 9 0 0 1 18 0v1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+          <rect x="2.5" y="12" width="4.3" height="7" rx="2" stroke="currentColor" strokeWidth="1.8"/>
+          <rect x="17.2" y="12" width="4.3" height="7" rx="2" stroke="currentColor" strokeWidth="1.8"/>
+          <path d="M18 19c-.5 2-2.2 2.5-5 2.5h-1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/>
+          <circle cx="11" cy="21.5" r="1" fill="currentColor"/>
+        </svg>
         <span>Goldaw</span>
       </button>
       <button type="button" className="mobile-bottom-item" onClick={onProfile}>
-        <span className="mobile-bottom-icon">●</span>
+        <svg className="mobile-bottom-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="7.5" r="4" stroke="currentColor" strokeWidth="1.8"/>
+          <path d="M4 21v-1.4a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7V21z" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+        </svg>
         <span>Profil</span>
       </button>
     </nav>
