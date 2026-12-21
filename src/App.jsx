@@ -533,7 +533,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, onClose })
 
 
 function TurkmenPhoneField({ value, onChange, placeholder = '6XXXXXXX', autoComplete = 'tel' }) {
-  const digits = String(value || '').replace(/\\D/g, '')
+  const digits = String(value || '').replace(/[^0-9]/g, '')
   const localNumber = digits.startsWith('993') ? digits.slice(3) : digits
 
   return (
@@ -543,7 +543,7 @@ function TurkmenPhoneField({ value, onChange, placeholder = '6XXXXXXX', autoComp
         type="tel"
         inputMode="numeric"
         value={localNumber}
-        onChange={(event) => onChange('+993' + event.target.value.replace(/\\D/g, '').slice(0, 8))}
+        onChange={(event) => onChange('+993' + event.target.value.replace(/[^0-9]/g, '').slice(0, 8))}
         placeholder={placeholder}
         autoComplete={autoComplete}
         maxLength={8}
