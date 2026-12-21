@@ -136,7 +136,7 @@ async function fetchRowsPaged(table: string, columns: string, applyFilter: (quer
     let query = admin.from(table).select(columns);
     query = applyFilter(query);
     const { data, error } = await query.range(offset, offset + 999);
-    if (error) throw new Error("Could not load site statistics.");
+    if (error) throw new Error("Could not load " + table + " records.");
     const batch = data ?? [];
     rows.push(...batch);
     if (batch.length < 1000) break;
@@ -223,40 +223,28 @@ async function loadAdminUserDetail(userId: string) {
   if (authError || !authData.user) throw new Error("User account was not found.");
   if (profileError) throw new Error("Could not load user profile.");
 
-  const [productsResult, ordersResult, reviewsResult] = await Promise.all([
-    admin.from("products")
-      .select("id, name, game, category, description, price, currency, status, created_at")
-      .eq("seller_id", userId)
-      .order("created_at", { ascending: false })
-      .limit(100),
-    admin.from("orders")
-      .select("id, product_name, price, currency, status, created_at, updated_at, buyer_id, seller_id")
-      .or("buyer_id.eq." + userId + ",seller_id.eq." + userId)
-      .order("created_at", { ascending: false })
-      .limit(100),
-    admin.from("seller_reviews")
-      .select("id, rating, comment, created_at, order_id, buyer_id, seller_id")
-      .or("buyer_id.eq." + userId + ",seller_id.eq." + userId)
-      .order("created_at", { ascending: false })
-      .limit(100),
+  const [products, orders, reviews] = await Promise.all([
+    fetchRowsPaged("products", "id, name, game, category, description, price, currency, status, created_at", (query) =>
+      query.eq("seller_id", userId).order("created_at", { ascending: false })),
+    fetchRowsPaged("orders", "id, product_name, price, currency, status, created_at, updated_at, buyer_id, seller_id", (query) =>
+      query.or("buyer_id.eq." + userId + ",seller_id.eq." + userId).order("created_at", { ascending: false })),
+    fetchRowsPaged("seller_reviews", "id, rating, comment, created_at, order_id, buyer_id, seller_id", (query) =>
+      query.or("buyer_id.eq." + userId + ",seller_id.eq." + userId).order("created_at", { ascending: false })),
   ]);
-  if (productsResult.error || ordersResult.error || reviewsResult.error) {
-    throw new Error("Could not load all user activity.");
-  }
 
   const account = mapAdminUser(authData.user, profile);
   return {
     account,
     counts: {
-      products: productsResult.data?.length ?? 0,
-      orders: ordersResult.data?.length ?? 0,
-      buyerOrders: (ordersResult.data ?? []).filter((item) => item.buyer_id === userId).length,
-      sellerOrders: (ordersResult.data ?? []).filter((item) => item.seller_id === userId).length,
-      reviews: reviewsResult.data?.length ?? 0,
+      products: products.length,
+      orders: orders.length,
+      buyerOrders: orders.filter((item) => item.buyer_id === userId).length,
+      sellerOrders: orders.filter((item) => item.seller_id === userId).length,
+      reviews: reviews.length,
     },
-    products: productsResult.data ?? [],
-    orders: ordersResult.data ?? [],
-    reviews: reviewsResult.data ?? [],
+    products,
+    orders,
+    reviews,
   };
 }
 
