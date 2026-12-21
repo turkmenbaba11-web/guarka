@@ -232,9 +232,13 @@ async function loadAdminUserDetail(userId: string) {
       query.or("buyer_id.eq." + userId + ",seller_id.eq." + userId).order("created_at", { ascending: false })),
   ]);
 
+  const [balanceBundle] = await Promise.all([loadBalanceBundle(userId)]);
   const account = mapAdminUser(authData.user, profile);
   return {
     account,
+    balance: Number(balanceBundle.wallet.balance),
+    balanceCurrency: balanceBundle.wallet.currency,
+    balanceTransactions: balanceBundle.transactions,
     counts: {
       products: products.length,
       orders: orders.length,
@@ -246,6 +250,35 @@ async function loadAdminUserDetail(userId: string) {
     orders,
     reviews,
   };
+}
+
+async function loadBalanceBundle(userId: string) {
+  const { data: wallet, error: walletError } = await admin
+    .from("user_balances")
+    .upsert({ user_id: userId }, { onConflict: "user_id", ignoreDuplicates: true })
+    .select("user_id, balance, currency, created_at, updated_at")
+    .maybeSingle();
+
+  let balanceRow = wallet;
+  if (walletError || !balanceRow) {
+    const { data, error } = await admin
+      .from("user_balances")
+      .select("user_id, balance, currency, created_at, updated_at")
+      .eq("user_id", userId)
+      .single();
+    if (error || !data) throw new Error("Could not load user balance.");
+    balanceRow = data;
+  }
+
+  const { data: transactions, error: transactionsError } = await admin
+    .from("balance_transactions")
+    .select("id, amount, balance_after, currency, description, created_by, created_at")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (transactionsError) throw new Error("Could not load balance history.");
+
+  return { wallet: balanceRow, transactions: transactions ?? [] };
 }
 
 Deno.serve(async (req: Request) => {
@@ -263,6 +296,24 @@ Deno.serve(async (req: Request) => {
   }
 
   const action = body.action;
+
+  // A signed-in user can read only their own wallet through this endpoint.
+  if (action === "get_my_balance") {
+    const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\\s+/i, "").trim();
+    if (!token.startsWith("eyJ")) return reply({ error: "Please sign in to view your balance." }, 401, origin);
+    const { data, error } = await admin.auth.getUser(token);
+    if (error || !data.user) return reply({ error: "Session is not valid. Please sign in again." }, 401, origin);
+    try {
+      const bundle = await loadBalanceBundle(data.user.id);
+      return reply({
+        balance: Number(bundle.wallet.balance),
+        currency: bundle.wallet.currency,
+        transactions: bundle.transactions,
+      }, 200, origin);
+    } catch (error) {
+      return reply({ error: error instanceof Error ? error.message : "Could not load balance." }, 500, origin);
+    }
+  }
 
   // Public, low-data analytics endpoint. It stores only a random browser ID
   // and an optional authenticated user ID. No IP address or fingerprint is collected.
@@ -384,6 +435,59 @@ Deno.serve(async (req: Request) => {
       return reply(detail, 200, origin);
     } catch (error) {
       return reply({ error: error instanceof Error ? error.message : "Could not load user details." }, 404, origin);
+    }
+  }
+
+  if (action === "admin_credit_balance") {
+    if (role !== "admin") return reply({ error: "Only an administrator can top up balances." }, 403, origin);
+
+    const publicId = typeof body.publicId === "string" ? body.publicId.trim().toUpperCase() : "";
+    const amount = Number(body.amount);
+    const description = typeof body.description === "string" ? body.description.trim() : "";
+    const requestId = typeof body.requestId === "string" ? body.requestId : "";
+
+    if (!/^GK-\\d{6,}$/.test(publicId)) {
+      return reply({ error: "Enter the user's GuArKa ID, for example GK-000001." }, 400, origin);
+    }
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10000000 || Math.round(amount * 100) !== amount * 100) {
+      return reply({ error: "Enter an amount greater than 0 TMT with no more than 2 decimal places." }, 400, origin);
+    }
+    if (description.length < 3 || description.length > 300) {
+      return reply({ error: "Add a short reason for this top-up (3–300 characters)." }, 400, origin);
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(requestId)) {
+      return reply({ error: "Invalid payment request ID. Please submit again." }, 400, origin);
+    }
+
+    const { data: profile, error: profileError } = await admin
+      .from("profiles")
+      .select("id, public_id")
+      .ilike("public_id", publicId)
+      .maybeSingle();
+    if (profileError) return reply({ error: "Could not find this GuArKa ID." }, 500, origin);
+    if (!profile) return reply({ error: "No user was found with this GuArKa ID." }, 404, origin);
+
+    const { data: credit, error: creditError } = await admin.rpc("admin_credit_user_balance", {
+      p_user_id: profile.id,
+      p_amount: amount,
+      p_description: description,
+      p_admin_id: user.id,
+      p_request_id: requestId,
+    });
+    if (creditError) return reply({ error: creditError.message || "Could not credit this balance." }, 400, origin);
+
+    try {
+      const bundle = await loadBalanceBundle(profile.id);
+      return reply({
+        ok: true,
+        publicId: profile.public_id,
+        credit,
+        balance: Number(bundle.wallet.balance),
+        currency: bundle.wallet.currency,
+        transactions: bundle.transactions,
+      }, 200, origin);
+    } catch (error) {
+      return reply({ error: error instanceof Error ? error.message : "Balance credited but could not reload its history." }, 500, origin);
     }
   }
 
