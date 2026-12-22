@@ -2769,6 +2769,7 @@ function App() {
         </a>
 
         <p>© 2026 GuArKa. Ähli hukuklar goralan.</p>
+        <a href="./rules.html" style={{ color: 'inherit', opacity: 0.8, textDecoration: 'underline', marginTop: 8, display: 'inline-block' }}>Правила GuArKa</a>
       </footer>
     </div>
   )
