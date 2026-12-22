@@ -1676,7 +1676,9 @@ function App() {
         <nav className="site-links" aria-label="Esasy menýu">
           <a href="#games"><span>🎮</span> Oýunlar</a>
           <a href="#products"><span>🛒</span> Harytlar</a>
-          <a href="#about"><span>ⓘ</span> Biz barada</a>
+          <a href="#how-it-works"><span>ⓘ</span> Nädip işleýär</a>
+          <a href="#demo"><span>✦</span> Mysallar</a>
+          <a href="#seller-start"><span>＋</span> Satyjy bol</a>
         </nav>
 
         <div className="header-search-wrap">
@@ -1698,6 +1700,41 @@ function App() {
 
       <main>
         <PromoCarousel />
+
+        <section className="section how-it-works-section" id="how-it-works">
+          <div className="section-heading">
+            <div>
+              <span className="eyebrow">GuArKa · GÖRKEZME</span>
+              <h2>GuArKa nähili işleýär?</h2>
+              <p>Sanly harytlary tapmak, satmak we satyn almak üçin ýönekeý ädimler.</p>
+            </div>
+          </div>
+          <div className="how-steps-grid">
+            <article className="how-step-card"><span className="how-step-number">01</span><div className="how-step-icon">🛍️</div><h3>Harydy saýla</h3><p>Katalogdan gerek oýun hasabyňy, walýutany ýa-da sanly harydyňy tap.</p></article>
+            <article className="how-step-card"><span className="how-step-number">02</span><div className="how-step-icon">💳</div><h3>Balans bilen töle</h3><p>Satyn alanyňda harydyň bahasy balansyňdan tutulýar. Ýeterlik bolmasa, goldawa ýüz tut.</p></article>
+            <article className="how-step-card"><span className="how-step-number">03</span><div className="how-step-icon">🤝</div><h3>Sargydyňy tamamla</h3><p>Satyjy sargydy kabul edýär, harydy taýýarlaýar we söwda tamamlanýar.</p></article>
+          </div>
+          <div className="how-note"><strong>Satyjylar üçin:</strong> haryt ýerleşdirmek mugt. Her bildiriş moderasiýa barlagyndan geçýär we diňe tassyklanandan soň katalogda görünýär.</div>
+        </section>
+
+        <section className="section demo-showcase-section" id="demo">
+          <div className="section-heading">
+            <div><span className="eyebrow">DIŇE GÖRKEZMEK ÜÇIN</span><h2>Katalog nähili görünýär?</h2><p>Aşakdaky kartalar hakyky satuw teklibi däl — GuArKa-daky geljekki bildirişleriň nusgasy.</p></div>
+            <span className="demo-label">DEMO · SATYLMAÝAR</span>
+          </div>
+          <div className="demo-product-grid">
+            <article className="demo-product-card"><div className="demo-product-art demo-art-blue">🎮</div><div className="demo-product-copy"><small>COUNTER-STRIKE 2 · HASAP</small><h3>CS2 Prime hasaby</h3><p>Bildiriş kartasynyň nusgasy</p><span>Bahasy satyjy tarapyndan bellenýär</span></div></article>
+            <article className="demo-product-card"><div className="demo-product-art demo-art-purple">💎</div><div className="demo-product-copy"><small>PUBG MOBILE · WALÝUTA</small><h3>Oýun walýutasy</h3><p>Haryt maglumatlarynyň nusgasy</p><span>Hakyky teklip däl</span></div></article>
+            <article className="demo-product-card"><div className="demo-product-art demo-art-green">✨</div><div className="demo-product-copy"><small>ROBLOX · SANLY HARYT</small><h3>Sanly sowgat</h3><p>Surat, düşündiriş we baha meýdanlary</p><span>Hakyky teklip däl</span></div></article>
+          </div>
+        </section>
+
+        <section className="section seller-start-section" id="seller-start">
+          <div className="seller-start-panel">
+            <div><span className="eyebrow">SÖWDAŇY BAŞLA</span><h2>GuArKa-da satyjy bol</h2><p>Hasabyňa gir, harydyň suratyny we maglumatlaryny goş. Bildirişiň moderasiýa iberiler; tassyklanandan soň katalogda peýda bolar.</p><div className="seller-start-points"><span>✓ Ýerleşdirmek mugt</span><span>✓ Moderasiýa arkaly tassyklama</span><span>✓ Alyjylar bilen çat</span></div></div>
+            <button type="button" className="primary-button seller-start-button" onClick={() => setAuthMode(user ? 'seller' : 'register')}>{user ? 'Haryt ýerleşdir' : 'Hasap açyp başla'} →</button>
+          </div>
+        </section>
 
         <CatalogRail
           id="games"
