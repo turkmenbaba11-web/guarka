@@ -674,12 +674,14 @@ function MobileBottomNav({ onHome, onSearch, onOrders, onSupport, onProfile, unr
 const RU_TRANSLATIONS = {
 'Oýunlar · Harytlar · Sanly hyzmatlar':'Игры · Товары · Цифровые услуги','Oýunlar':'Игры','Harytlar':'Товары','Nädip işleýär':'Как это работает','Mysallar':'Примеры','Satyjy bol':'Стать продавцом','Operator paneli':'Панель оператора','Admin paneli':'Панель администратора','Çykmak':'Выйти','Giriş':'Войти','Agza bol':'Регистрация','Harytlara geç':'Перейти к товарам','Oýunlary gör':'Смотреть игры','Söwda etmäge başla':'Начать покупки','GuArKa-ny öwren':'Узнать о GuArKa','Oýun dünýäsi':'Мир игр','bir ýerde.':'в одном месте.','Oýun hasaplaryny, walýutany we sanly sowgatlary bir meýdançada tapyň.':'Находите игровые аккаунты, валюту и цифровые подарки на одной площадке.','Halaýan oýnuň':'Всё для любимой игры','üçin hemme zat.':'в одном месте.','Counter-Strike 2, PUBG Mobile, Valorant we beýleki oýunlar üçin harytlar.':'Товары для Counter-Strike 2, PUBG Mobile, Valorant и других игр.','Satyn al we sat':'Покупайте и продавайте','amatly şertlerde.':'на удобных условиях.','GuArKa-da öz harytlaryňy ýerleşdir we alyjylar bilen habarlaş.':'Размещайте товары на GuArKa и общайтесь с покупателями.','Oýun tejribäňi':'Выведи игровой опыт','täze derejä çykar.':'на новый уровень.','Sanly bazary öwren, gerekli harydyňy tap we täze mümkinçilikleri aç.':'Изучайте маркетплейс, находите нужные товары и открывайте новые возможности.','Ählisi':'Все','Ählisini gör':'Показать все','Az görkez':'Свернуть','Hasaplar':'Аккаунты','Walýuta':'Валюта','Predmetler':'Предметы','Sowgatlar':'Подарки','Goldaw merkezi':'Центр поддержки','Täze ýüz tutma':'Новое обращение','Meniň ýüz tutmalarym':'Мои обращения','Gelýän ýüz tutmalar':'Входящие обращения','Paroly dikeltmek':'Восстановление пароля','Unudylan açar sözler':'Забытый пароль','Ýüklenýär...':'Загрузка...','Entäk ýüz tutma ýok.':'Обращений пока нет.','Täze':'Новое','Işlenýär':'В работе','Ýapyldy':'Закрыто','Tamamlandy':'Завершено','Alyjy':'Покупатель','Satyjy':'Продавец','Balansy doldurmak':'Пополнить баланс','Ýeterlik balans ýok!':'Недостаточно средств!','Bu harydy satyn almak üçin balansyňyzy dolduryň.':'Пополните баланс, чтобы купить этот товар.','Mugt':'Бесплатно','Moderasiýa':'Модерация','Bildirişler':'Уведомления','Satyn alyşlar':'Покупки','Sargytlar':'Заказы','Sargyt':'Заказ','Telefon belgisi':'Номер телефона','Açar söz':'Пароль','Adyňyz':'Ваше имя','Ulanyjy ady':'Имя пользователя','Surat goş':'Добавить фото','Haryt goş':'Добавить товар','Harydyň ady':'Название товара','Düşündiriş':'Описание','Kategoriýa':'Категория','Suratlar':'Фотографии','Ugrat':'Отправить','Tassykla':'Подтвердить','Garaşylýar':'Ожидает','Töleg':'Оплата','Esasy menýu':'Главное меню','Ýap':'Закрыть','Dowam et':'Продолжить','Yza':'Назад'
 };
-function applyRussianTranslations(root) {
+const TM_TRANSLATIONS = Object.fromEntries(Object.entries(RU_TRANSLATIONS).map(([turkmen, russian]) => [russian, turkmen]));
+function applyLanguageTranslations(root, language) {
  if (!root) return;
+ const dictionary = language === 'ru' ? RU_TRANSLATIONS : TM_TRANSLATIONS;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), nodes=[];
  while(walker.nextNode()) nodes.push(walker.currentNode);
- nodes.forEach(node=>{const raw=node.nodeValue,trimmed=raw.trim(),translated=RU_TRANSLATIONS[trimmed];if(!translated)return;const start=raw.indexOf(trimmed);node.nodeValue=raw.slice(0,start)+translated+raw.slice(start+trimmed.length)});
- root.querySelectorAll?.('[placeholder],[aria-label],[title]').forEach(el=>['placeholder','aria-label','title'].forEach(attr=>{const value=el.getAttribute(attr);if(value&&RU_TRANSLATIONS[value])el.setAttribute(attr,RU_TRANSLATIONS[value])}));
+ nodes.forEach(node=>{const raw=node.nodeValue,trimmed=raw.trim(),translated=dictionary[trimmed];if(!translated)return;const start=raw.indexOf(trimmed);node.nodeValue=raw.slice(0,start)+translated+raw.slice(start+trimmed.length)});
+ root.querySelectorAll?.('[placeholder],[aria-label],[title]').forEach(el=>['placeholder','aria-label','title'].forEach(attr=>{const value=el.getAttribute(attr);if(value&&dictionary[value])el.setAttribute(attr,dictionary[value])}));
 }
 
 function App() {
@@ -696,9 +698,8 @@ function App() {
   useEffect(() => {
     window.localStorage.setItem('guarka-language', siteLanguage)
     document.documentElement.lang = siteLanguage === 'ru' ? 'ru' : 'tk'
-    if (siteLanguage !== 'ru') return
     const root = document.getElementById('root')
-    const translate = () => applyRussianTranslations(root)
+    const translate = () => applyLanguageTranslations(root, siteLanguage)
     translate()
     const observer = new MutationObserver(translate)
     observer.observe(root, { childList: true, subtree: true, characterData: true })
