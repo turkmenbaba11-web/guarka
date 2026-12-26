@@ -1913,3 +1913,192 @@
   .quick-catalog-arrow-left{left:5px}
   .quick-catalog-arrow-right{right:5px}
 }
+
+
+/* Extra games and apps grouped inside the final folder tile */
+.quick-catalog-folder{
+  flex:0 0 90px;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:5px;
+  padding:0;
+  border:0;
+  background:transparent;
+  color:#e4eaf5;
+  cursor:pointer;
+  scroll-snap-align:start;
+}
+.quick-catalog-folder-art{
+  position:relative;
+  width:80px;
+  height:80px;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(255,255,255,.2);
+  border-radius:18px;
+  background:linear-gradient(145deg,#283d60,#121d33);
+  box-shadow:0 5px 13px rgba(0,0,0,.24);
+}
+.quick-catalog-folder-icons{
+  width:52px;
+  height:52px;
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  grid-template-rows:repeat(2,1fr);
+  gap:4px;
+  transform:translateY(-3px);
+}
+.quick-catalog-folder-mini{
+  display:grid;
+  place-items:center;
+  overflow:hidden;
+  border:1px solid rgba(255,255,255,.22);
+  border-radius:7px;
+  background:linear-gradient(145deg,#405a80,#1a2942);
+}
+.quick-catalog-folder-mini img{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+.quick-catalog-folder-count{
+  position:absolute;
+  right:3px;
+  bottom:3px;
+  min-width:36px;
+  padding:3px 6px;
+  border:2px solid #14213a;
+  border-radius:99px;
+  background:linear-gradient(110deg,#1765e8,#8b5cf6);
+  color:#fff;
+  font-size:11px;
+  line-height:15px;
+  font-weight:900;
+  text-align:center;
+  box-shadow:0 2px 8px rgba(0,0,0,.25);
+}
+.quick-catalog-folder-label{
+  width:100%;
+  min-height:18px;
+  overflow:hidden;
+  color:#e4eaf5;
+  font-size:12px;
+  font-weight:550;
+  line-height:17px;
+  text-align:center;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.quick-catalog-folder:hover .quick-catalog-folder-art{
+  filter:brightness(1.13);
+  transform:translateY(-2px);
+}
+.quick-catalog-directory{
+  position:absolute;
+  z-index:40;
+  top:calc(100% - 2px);
+  left:12px;
+  right:12px;
+  max-height:min(72vh,620px);
+  overflow:auto;
+  padding:17px;
+  border:1px solid #334b70;
+  border-radius:17px;
+  background:linear-gradient(155deg,#15243d,#0a1426);
+  box-shadow:0 20px 55px rgba(0,0,0,.55);
+}
+.quick-catalog-directory-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:12px;
+}
+.quick-catalog-directory-heading h3{
+  margin:0;
+  color:#f2f6ff;
+  font-size:18px;
+}
+.quick-catalog-directory-heading p{
+  margin:3px 0 0;
+  color:#93a9ca;
+  font-size:12px;
+}
+.quick-catalog-directory-close{
+  flex:none;
+  width:34px;
+  height:34px;
+  display:grid;
+  place-items:center;
+  border:1px solid #344d72;
+  border-radius:10px;
+  background:#101e34;
+  color:#e8efff;
+  font-size:16px;
+}
+.quick-catalog-directory-search{
+  width:100%;
+  height:42px;
+  margin-bottom:14px;
+  padding:0 13px;
+  border:1px solid #344c70;
+  border-radius:11px;
+  background:#0a1425;
+  color:#f3f6ff;
+}
+.quick-catalog-directory-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(88px,1fr));
+  gap:13px 8px;
+}
+.quick-catalog-directory-grid .quick-catalog-tile{
+  width:100%;
+  flex:0 0 auto;
+}
+.quick-catalog-directory-grid .quick-catalog-tile .catalog-tile-art{
+  width:64px;
+  height:64px;
+  border-radius:15px;
+}
+.quick-catalog-directory-grid .quick-catalog-tile .catalog-tile-name{
+  font-size:11px;
+}
+.quick-catalog-directory-more{
+  display:block;
+  min-height:40px;
+  margin:15px auto 4px;
+  padding:8px 18px;
+  border:1px solid #3c65a0;
+  border-radius:11px;
+  background:#17345e;
+  color:#f0f6ff;
+  font-size:13px;
+  font-weight:800;
+}
+.quick-catalog-directory-footer{
+  margin-top:12px;
+  color:#7f95b7;
+  font-size:11px;
+  text-align:center;
+}
+.quick-catalog-directory-empty{
+  padding:24px 8px;
+  color:#9fb0ca;
+  font-size:13px;
+  text-align:center;
+}
+@media(max-width:700px){
+  .quick-catalog-folder{flex-basis:76px;gap:4px}
+  .quick-catalog-folder-art{width:68px;height:68px;border-radius:16px}
+  .quick-catalog-folder-icons{width:44px;height:44px;gap:3px}
+  .quick-catalog-folder-count{right:1px;bottom:1px;min-width:32px;padding:2px 4px;font-size:10px;line-height:14px}
+  .quick-catalog-folder-label{font-size:10px;line-height:15px;min-height:16px}
+  .quick-catalog-directory{left:5px;right:5px;max-height:70vh;padding:13px;border-radius:14px}
+  .quick-catalog-directory-heading h3{font-size:16px}
+  .quick-catalog-directory-grid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:10px 5px}
+  .quick-catalog-directory-grid .quick-catalog-tile .catalog-tile-art{width:58px;height:58px}
+  .quick-catalog-directory-grid .quick-catalog-tile .catalog-tile-name{font-size:10px}
+}
