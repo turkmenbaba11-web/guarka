@@ -1524,8 +1524,8 @@
   color:#f3d28a;
 }
 
-/* GuArKa information, demo catalog and seller onboarding */
-.how-it-works-section,.demo-showcase-section{padding-top:34px;padding-bottom:34px}
+/* GuArKa information and seller onboarding */
+.how-it-works-section{padding-top:34px;padding-bottom:34px}
 .how-steps-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .how-step-card{position:relative;min-width:0;padding:23px;border:1px solid #263c5e;border-radius:18px;background:linear-gradient(150deg,#14233c,#0d1525)}
 .how-step-number{position:absolute;right:18px;top:15px;color:#6e8db8;font-size:12px;font-weight:900;letter-spacing:1px}
@@ -1534,25 +1534,13 @@
 .how-step-card p{margin:0;color:#9eafca;font-size:14px;line-height:1.65}
 .how-note{margin-top:16px;padding:16px 18px;border:1px solid #245b66;border-radius:14px;background:#0d292e;color:#b8d9df;font-size:14px}
 .how-note strong{color:#78e1ce}
-.demo-label{padding:7px 11px;border:1px solid #715a2d;border-radius:99px;background:#332817;color:#ffd783;font-size:10px;font-weight:900;letter-spacing:.7px;white-space:nowrap}
-.demo-product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.demo-product-card{overflow:hidden;border:1px solid #2a3d5e;border-radius:17px;background:linear-gradient(155deg,#142039,#0c1424)}
-.demo-product-art{height:145px;display:grid;place-items:center;font-size:60px}
-.demo-art-blue{background:radial-gradient(circle at 50% 45%,#285d9d,#132542 72%)}
-.demo-art-purple{background:radial-gradient(circle at 50% 45%,#6744a4,#241b42 72%)}
-.demo-art-green{background:radial-gradient(circle at 50% 45%,#277d69,#102b2b 72%)}
-.demo-product-copy{padding:16px}
-.demo-product-copy small{color:#8dcaff;font-size:10px;font-weight:900;letter-spacing:.7px}
-.demo-product-copy h3{margin:7px 0;font-size:17px}
-.demo-product-copy p{margin:0 0 9px;color:#a8b7d0;font-size:13px}
-.demo-product-copy span{color:#e9c778;font-size:11px;font-weight:750}
 .seller-start-section{padding-top:24px;padding-bottom:55px}
 .seller-start-panel{display:flex;align-items:center;justify-content:space-between;gap:28px;padding:30px;border:1px solid #2d5a86;border-radius:22px;background:linear-gradient(110deg,#102b50,#111b30 70%)}
 .seller-start-panel h2{margin:12px 0 8px;font-size:clamp(25px,3vw,34px);letter-spacing:-.8px}
 .seller-start-panel p{max-width:670px;margin:0;color:#b5c5df;font-size:14px}
 .seller-start-points{display:flex;flex-wrap:wrap;gap:9px 18px;margin-top:17px;color:#8fe2c7;font-size:12px;font-weight:800}
 .seller-start-button{flex:none;white-space:nowrap;padding:14px 19px}
-@media(max-width:700px){.how-steps-grid,.demo-product-grid{grid-template-columns:1fr}.how-step-card{padding:19px}.demo-product-art{height:125px}.seller-start-panel{align-items:stretch;flex-direction:column;padding:23px}.seller-start-button{width:100%}.demo-showcase-section .section-heading{flex-direction:column}.demo-label{align-self:flex-start}}
+@media(max-width:700px){.how-steps-grid{grid-template-columns:1fr}.how-step-card{padding:19px}.seller-start-panel{align-items:stretch;flex-direction:column;padding:23px}.seller-start-button{width:100%}}
 
 
 /* GuArKa language selector */
