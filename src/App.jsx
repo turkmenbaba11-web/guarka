@@ -1762,7 +1762,7 @@ function App() {
       <header className="navbar" id="top">
         <div className="navbar-topline">
           <div className="brand-lockup">
-            <img className="brand-lockup-icon" src="/favicon.svg" alt="" />
+            <img className="brand-lockup-icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
             <div className="brand-lockup-copy">
               <a className="logo" href="#">GuAr<span>Ka</span></a>
               <small>Игры · Товары · Цифровые услуги</small>
