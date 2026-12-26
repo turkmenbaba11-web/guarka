@@ -42,11 +42,11 @@ const apps = [
 const categories = ['Ählisi', 'Hasaplar', 'Walýuta', 'Predmetler', 'Sowgatlar']
 const quickCatalogItems = [...games, ...apps]
 
-function CatalogTile({ item, onChoose }) {
+function CatalogTile({ item, onChoose, compact = false }) {
   const [imageFailed, setImageFailed] = useState(false)
 
   return (
-    <button type="button" className="catalog-tile" onClick={() => onChoose(item.name)} aria-label={item.name + ' harytlaryny görmek'}>
+    <button type="button" className={compact ? "catalog-tile quick-catalog-tile" : "catalog-tile"} onClick={() => onChoose(item.name)} aria-label={item.name + ' harytlaryny görmek'}>
       <span className="catalog-tile-art" style={{ '--tile-color': item.color }}>
         {!imageFailed ? (
           <img
@@ -100,13 +100,45 @@ function CatalogRail({ id, title, description, items, onChoose }) {
 
 
 function QuickCatalogStrip({ items, onChoose }) {
+  const railRef = useRef(null)
+  const [canScrollLeft, setCanScrollLeft] = useState(false)
+  const [canScrollRight, setCanScrollRight] = useState(false)
+
+  useEffect(() => {
+    const rail = railRef.current
+    if (!rail) return
+
+    const updateArrows = () => {
+      setCanScrollLeft(rail.scrollLeft > 4)
+      setCanScrollRight(rail.scrollLeft + rail.clientWidth < rail.scrollWidth - 4)
+    }
+
+    updateArrows()
+    rail.addEventListener('scroll', updateArrows, { passive: true })
+    window.addEventListener('resize', updateArrows)
+    return () => {
+      rail.removeEventListener('scroll', updateArrows)
+      window.removeEventListener('resize', updateArrows)
+    }
+  }, [items.length])
+
+  const scroll = (direction) => {
+    railRef.current?.scrollBy({ left: direction * 360, behavior: 'smooth' })
+  }
+
   return (
     <section className="quick-catalog-section" aria-label="Популярные игры и приложения">
-      <div className="quick-catalog-rail">
+      {canScrollLeft && (
+        <button type="button" className="quick-catalog-arrow quick-catalog-arrow-left" onClick={() => scroll(-1)} aria-label="Прокрутить влево">‹</button>
+      )}
+      <div className="quick-catalog-rail" ref={railRef}>
         {items.map((item) => (
-          <CatalogTile key={item.name} item={item} onChoose={onChoose} />
+          <CatalogTile key={item.name} item={item} compact onChoose={onChoose} />
         ))}
       </div>
+      {canScrollRight && (
+        <button type="button" className="quick-catalog-arrow quick-catalog-arrow-right" onClick={() => scroll(1)} aria-label="Прокрутить вправо">›</button>
+      )}
     </section>
   )
 }
