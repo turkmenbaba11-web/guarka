@@ -103,6 +103,20 @@ function QuickCatalogStrip({ items, onChoose }) {
   const railRef = useRef(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
+  const [directoryOpen, setDirectoryOpen] = useState(false)
+  const [directorySearch, setDirectorySearch] = useState('')
+  const [directoryLimit, setDirectoryLimit] = useState(60)
+
+  const featuredItems = items.slice(0, 10)
+  const extraItems = items.slice(10)
+  const normalizedSearch = directorySearch.trim().toLowerCase()
+  const matchingExtraItems = normalizedSearch
+    ? extraItems.filter((item) => (
+        item.name.toLowerCase().includes(normalizedSearch)
+        || item.domain.toLowerCase().includes(normalizedSearch)
+      ))
+    : extraItems
+  const visibleExtraItems = matchingExtraItems.slice(0, directoryLimit)
 
   useEffect(() => {
     const rail = railRef.current
@@ -122,8 +136,18 @@ function QuickCatalogStrip({ items, onChoose }) {
     }
   }, [items.length])
 
+  useEffect(() => {
+    setDirectoryLimit(60)
+  }, [directorySearch])
+
   const scroll = (direction) => {
     railRef.current?.scrollBy({ left: direction * 360, behavior: 'smooth' })
+  }
+
+  const chooseItem = (name) => {
+    setDirectoryOpen(false)
+    setDirectorySearch('')
+    onChoose(name)
   }
 
   return (
@@ -132,12 +156,76 @@ function QuickCatalogStrip({ items, onChoose }) {
         <button type="button" className="quick-catalog-arrow quick-catalog-arrow-left" onClick={() => scroll(-1)} aria-label="Прокрутить влево">‹</button>
       )}
       <div className="quick-catalog-rail" ref={railRef}>
-        {items.map((item) => (
-          <CatalogTile key={item.name} item={item} compact onChoose={onChoose} />
+        {featuredItems.map((item) => (
+          <CatalogTile key={item.name} item={item} compact onChoose={chooseItem} />
         ))}
+        {extraItems.length > 0 && (
+          <button
+            type="button"
+            className="quick-catalog-folder"
+            aria-expanded={directoryOpen}
+            aria-label={`Открыть все остальные игры и приложения: ещё ${extraItems.length}`}
+            onClick={() => setDirectoryOpen((current) => !current)}
+          >
+            <span className="quick-catalog-folder-art">
+              <span className="quick-catalog-folder-icons">
+                {extraItems.slice(0, 4).map((item) => (
+                  <span className="quick-catalog-folder-mini" key={item.name}>
+                    <img src={`https://www.google.com/s2/favicons?domain=${item.domain}&sz=64`} alt="" loading="lazy" />
+                  </span>
+                ))}
+              </span>
+              <span className="quick-catalog-folder-count">+{extraItems.length}</span>
+            </span>
+            <span className="quick-catalog-folder-label">Ещё</span>
+          </button>
+        )}
       </div>
       {canScrollRight && (
         <button type="button" className="quick-catalog-arrow quick-catalog-arrow-right" onClick={() => scroll(1)} aria-label="Прокрутить вправо">›</button>
+      )}
+
+      {directoryOpen && (
+        <div className="quick-catalog-directory">
+          <div className="quick-catalog-directory-heading">
+            <div>
+              <h3>Все игры и приложения</h3>
+              <p>{extraItems.length} дополнительных позиций</p>
+            </div>
+            <button type="button" className="quick-catalog-directory-close" onClick={() => setDirectoryOpen(false)} aria-label="Закрыть список">✕</button>
+          </div>
+          <input
+            className="quick-catalog-directory-search"
+            type="search"
+            value={directorySearch}
+            onChange={(event) => setDirectorySearch(event.target.value)}
+            placeholder="Найти игру или приложение..."
+            aria-label="Найти игру или приложение"
+          />
+          {visibleExtraItems.length > 0 ? (
+            <>
+              <div className="quick-catalog-directory-grid">
+                {visibleExtraItems.map((item) => (
+                  <CatalogTile key={item.name} item={item} compact onChoose={chooseItem} />
+                ))}
+              </div>
+              {visibleExtraItems.length < matchingExtraItems.length && (
+                <button
+                  type="button"
+                  className="quick-catalog-directory-more"
+                  onClick={() => setDirectoryLimit((current) => current + 60)}
+                >
+                  Показать ещё {Math.min(60, matchingExtraItems.length - visibleExtraItems.length)}
+                </button>
+              )}
+            </>
+          ) : (
+            <p className="quick-catalog-directory-empty">Ничего не найдено. Попробуйте другое название.</p>
+          )}
+          <div className="quick-catalog-directory-footer">
+            Показано {visibleExtraItems.length} из {matchingExtraItems.length}
+          </div>
+        </div>
       )}
     </section>
   )
