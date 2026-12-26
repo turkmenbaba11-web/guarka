@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { supabase } from './lib/supabase'
 import './App.css'
 
@@ -40,6 +40,7 @@ const apps = [
 ]
 
 const categories = ['Ählisi', 'Hasaplar', 'Walýuta', 'Predmetler', 'Sowgatlar']
+const quickCatalogItems = [...games, ...apps]
 
 function CatalogTile({ item, onChoose }) {
   const [imageFailed, setImageFailed] = useState(false)
@@ -93,6 +94,19 @@ function CatalogRail({ id, title, description, items, onChoose }) {
           {showAll ? 'Az görkez ↑' : 'Ählisini gör (' + remainingCount + ') →'}
         </button>
       )}
+    </section>
+  )
+}
+
+
+function QuickCatalogStrip({ items, onChoose }) {
+  return (
+    <section className="quick-catalog-section" aria-label="Популярные игры и приложения">
+      <div className="quick-catalog-rail">
+        {items.map((item) => (
+          <CatalogTile key={item.name} item={item} onChoose={onChoose} />
+        ))}
+      </div>
     </section>
   )
 }
@@ -801,6 +815,8 @@ function App() {
         })
   ))
   const [search, setSearch] = useState('')
+  const [visibleProductCount, setVisibleProductCount] = useState(12)
+  const productSentinelRef = useRef(null)
   useEffect(() => {
     document.documentElement.lang = 'ru'
     const root = document.getElementById('root')
@@ -1720,13 +1736,53 @@ function App() {
     return matchesCategory && matchesSearch
   })
 
+  const visibleProducts = filteredProducts.slice(0, visibleProductCount)
+
+  useEffect(() => {
+    setVisibleProductCount(12)
+  }, [category, search])
+
+  useEffect(() => {
+    const sentinel = productSentinelRef.current
+    if (!sentinel || productsLoading || visibleProductCount >= filteredProducts.length) return
+    if (!('IntersectionObserver' in window)) return
+
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setVisibleProductCount((current) => Math.min(current + 12, filteredProducts.length))
+      }
+    }, { rootMargin: '260px 0px' })
+
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [filteredProducts.length, visibleProductCount, productsLoading])
+
   return (
     <div className="app">
       <header className="navbar" id="top">
         <div className="navbar-topline">
           <div className="brand-lockup">
-            <a className="logo" href="#">GuAr<span>Ka</span></a>
-            <small>Oýunlar · Harytlar · Sanly hyzmatlar</small>
+            <img className="brand-lockup-icon" src="/favicon.svg" alt="" />
+            <div className="brand-lockup-copy">
+              <a className="logo" href="#">GuAr<span>Ka</span></a>
+              <small>Игры · Товары · Цифровые услуги</small>
+            </div>
+          </div>
+
+          <div className="header-search-wrap">
+            <span aria-hidden="true">⌕</span>
+            <input
+              id="top-search"
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
+              }}
+              placeholder="Поиск игр и товаров"
+              aria-label="Поиск игр и товаров"
+            />
+            <button type="button" aria-label="Перейти к товарам" onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>⌕</button>
           </div>
 
           <div className={'nav-actions' + (user ? ' signed-in-actions' : '')}>
@@ -1804,75 +1860,13 @@ function App() {
           </div>
         </div>
 
-        <div className="header-search-wrap">
-          <span aria-hidden="true">⌕</span>
-          <input
-            id="top-search"
-            type="search"
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
-            }}
-            placeholder="Oýunlary we programmalary gözle..."
-            aria-label="Oýunlary we programmalary gözle"
-          />
-          <button type="button" aria-label="Kataloga geç" onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}>☷</button>
-        </div>
       </header>
 
       <main>
-        <section className="brand-intro" aria-label="GuArKa — маркетплейс цифровых товаров">
-          <div className="brand-intro-mark">
-            <img src="/favicon.svg" alt="" />
-          </div>
-          <div className="brand-intro-copy">
-            <h1 className="brand-intro-title">GuAr<span>Ka</span></h1>
-            <p>Маркетплейс цифровых товаров для Туркменистана</p>
-          </div>
-        </section>
         <PromoCarousel />
 
-        <section className="section how-it-works-section" id="how-it-works">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">GuArKa · GÖRKEZME</span>
-              <h2>GuArKa nähili işleýär?</h2>
-              <p>Sanly harytlary tapmak, satmak we satyn almak üçin ýönekeý ädimler.</p>
-            </div>
-          </div>
-          <div className="how-steps-grid">
-            <article className="how-step-card"><span className="how-step-number">01</span><div className="how-step-icon">🛍️</div><h3>Harydy saýla</h3><p>Katalogdan gerek oýun hasabyňy, walýutany ýa-da sanly harydyňy tap.</p></article>
-            <article className="how-step-card"><span className="how-step-number">02</span><div className="how-step-icon">💳</div><h3>Balans bilen töle</h3><p>Satyn alanyňda harydyň bahasy balansyňdan tutulýar. Ýeterlik bolmasa, goldawa ýüz tut.</p></article>
-            <article className="how-step-card"><span className="how-step-number">03</span><div className="how-step-icon">🤝</div><h3>Sargydyňy tamamla</h3><p>Satyjy sargydy kabul edýär, harydy taýýarlaýar we söwda tamamlanýar.</p></article>
-          </div>
-          <div className="how-note"><strong>Satyjylar üçin:</strong> haryt ýerleşdirmek mugt. Her bildiriş moderasiýa barlagyndan geçýär we diňe tassyklanandan soň katalogda görünýär.</div>
-        </section>
-
-        <section className="section seller-start-section" id="seller-start">
-          <div className="seller-start-panel">
-            <div><span className="eyebrow">SÖWDAŇY BAŞLA</span><h2>GuArKa-da satyjy bol</h2><p>Hasabyňa gir, harydyň suratyny we maglumatlaryny goş. Bildirişiň moderasiýa iberiler; tassyklanandan soň katalogda peýda bolar.</p><div className="seller-start-points"><span>✓ Ýerleşdirmek mugt</span><span>✓ Moderasiýa arkaly tassyklama</span><span>✓ Alyjylar bilen çat</span></div></div>
-            <button type="button" className="primary-button seller-start-button" onClick={() => setAuthMode(user ? 'seller' : 'register')}>{user ? 'Haryt ýerleşdir' : 'Hasap açyp başla'} →</button>
-          </div>
-        </section>
-
-        <CatalogRail
-          id="games"
-          title="Meşhur oýunlar"
-          description="Özüňe gerek bolan oýny saýla"
-          items={games}
-          onChoose={(name) => {
-            setSearch(name)
-            setCategory('Ählisi')
-            document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })
-          }}
-        />
-
-        <CatalogRail
-          id="apps"
-          title="Meşhur programmalar"
-          description="Gerekli programmaňy saýla"
-          items={apps}
+        <QuickCatalogStrip
+          items={quickCatalogItems}
           onChoose={(name) => {
             setSearch(name)
             setCategory('Ählisi')
@@ -1882,25 +1876,13 @@ function App() {
 
         {/* Products section */}
         <section className="section" id="products">
-          <div className="section-heading">
+          <div className="section-heading marketplace-heading">
             <div>
-              <h2>Oýun harytlary</h2>
-              <p>Özüňe gerekli harydy tap</p>
+              <h2>Товары продавцов</h2>
+              <p>Новые объявления на GuArKa</p>
             </div>
-
-            <span className="view-all">
-              {filteredProducts.length} haryt
-            </span>
+            <span className="view-all">{filteredProducts.length} товаров</span>
           </div>
-
-          <input
-            id="catalog-search"
-            className="product-search"
-            type="search"
-            placeholder="Oýun ýa-da haryt gözle..."
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-          />
 
           <div className="category-filters">
             {categories.map((item) => (
@@ -1917,7 +1899,7 @@ function App() {
           {productsLoading && <p className="auth-description">Harytlar ýüklenýär...</p>}
           {productsError && <p className="auth-error">{productsError}</p>}
           <div className="product-grid">
-            {filteredProducts.map((product) => (
+            {visibleProducts.map((product) => (
               <article className="product-card" key={product.id}>
                 <div className="product-image">
                   {product.image ? (
@@ -1954,6 +1936,13 @@ function App() {
               </article>
             ))}
           </div>
+
+          {visibleProductCount < filteredProducts.length && (
+            <div className="product-load-sentinel" ref={productSentinelRef} aria-live="polite">
+              <span className="product-load-spinner" />
+              <span>Загружаем следующие товары...</span>
+            </div>
+          )}
 
           {filteredProducts.length === 0 && (
             <div className="empty-state">
