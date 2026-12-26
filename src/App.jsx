@@ -740,7 +740,8 @@ const RU_TRANSLATIONS = {
 'Gözlenýär...':'Поиск...',
 'Gözle':'Найти',
 'Täzele':'Обновить'
-
+,
+'© 2026 GuArKa. Ähli hukuklar goralan.':'© 2026 GuArKa. Все права защищены.'
 };
 const TM_TRANSLATIONS = Object.fromEntries(Object.entries(RU_TRANSLATIONS).map(([turkmen, russian]) => [russian, turkmen]));
 function applyLanguageTranslations(root, language) {
