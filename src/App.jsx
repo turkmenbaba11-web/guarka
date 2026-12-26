@@ -1725,6 +1725,26 @@ function App() {
       </header>
 
       <main>
+        <section
+          aria-label="GuArKa для Туркменистана"
+          style={{
+            margin: '18px auto 8px',
+            padding: '22px 16px',
+            width: 'min(100% - 32px, 1180px)',
+            textAlign: 'center',
+            borderRadius: '18px',
+            background: 'linear-gradient(120deg, #123b32, #17634d)',
+            color: '#ffffff',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.16)',
+          }}
+        >
+          <h1 style={{ margin: 0, fontSize: 'clamp(25px, 5vw, 42px)', lineHeight: 1.12, fontWeight: 900, letterSpacing: '0.035em' }}>
+            GUARKA ДЛЯ ТУРКМЕНИСТАНА
+          </h1>
+          <p style={{ margin: '10px 0 0', fontSize: 'clamp(14px, 2.4vw, 18px)', opacity: 0.94 }}>
+            Маркетплейс цифровых товаров для Туркменистана
+          </p>
+        </section>
         <PromoCarousel />
 
         <section className="section how-it-works-section" id="how-it-works">
