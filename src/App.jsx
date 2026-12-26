@@ -1804,13 +1804,6 @@ function App() {
           </div>
         </div>
 
-        <nav className="site-links" aria-label="Esasy menýu">
-          <a href="#games"><span>🎮</span> Oýunlar</a>
-          <a href="#products"><span>🛒</span> Harytlar</a>
-          <a href="#how-it-works"><span>ⓘ</span> Nädip işleýär</a>
-          <a href="#seller-start"><span>＋</span> Satyjy bol</a>
-        </nav>
-
         <div className="header-search-wrap">
           <span aria-hidden="true">⌕</span>
           <input
