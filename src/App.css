@@ -1550,3 +1550,86 @@
 .language-option.active{border-color:#347fc0;background:linear-gradient(140deg,#164878,#12315a);color:#fff;box-shadow:0 2px 10px #0003}
 .language-option:focus-visible{outline:2px solid #71d5ff;outline-offset:2px}
 @media(max-width:620px){.language-switch{margin-left:auto;order:0}.navbar-topline .brand-lockup{order:1}.navbar-topline .nav-actions{order:2}}
+
+
+/* GuArKa brand identity header */
+.brand-intro{
+  width:min(100% - 32px,1180px);
+  min-height:132px;
+  margin:18px auto 8px;
+  padding:22px 30px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:20px;
+  border:1px solid rgba(111,139,193,.3);
+  border-radius:22px;
+  background:
+    radial-gradient(ellipse at 18% 50%,rgba(134,59,255,.2),transparent 38%),
+    linear-gradient(115deg,#14223d 0%,#0d172b 68%,#10192c 100%);
+  box-shadow:0 18px 46px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.045);
+  position:relative;
+  overflow:hidden;
+}
+.brand-intro:after{
+  content:"";
+  position:absolute;
+  left:0;
+  top:18%;
+  bottom:18%;
+  width:3px;
+  border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,#9b64ff,#43bfff);
+  box-shadow:0 0 20px rgba(134,59,255,.7);
+}
+.brand-intro-mark{
+  width:78px;
+  height:78px;
+  flex:none;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(161,117,255,.55);
+  border-radius:22px;
+  background:radial-gradient(circle at 50% 35%,#39276a,#17213a 76%);
+  box-shadow:0 0 34px rgba(134,59,255,.25),inset 0 1px 0 rgba(255,255,255,.1);
+}
+.brand-intro-mark img{
+  display:block;
+  width:51px;
+  height:49px;
+  object-fit:contain;
+  filter:drop-shadow(0 0 10px rgba(141,90,255,.45));
+}
+.brand-intro-copy{min-width:0}
+.brand-intro-title{
+  margin:0;
+  color:#f7f8ff;
+  font-size:clamp(36px,4.2vw,49px);
+  line-height:1;
+  font-weight:950;
+  letter-spacing:-2.6px;
+}
+.brand-intro-title span{
+  color:#9d7aff;
+  text-shadow:0 0 24px rgba(134,59,255,.25);
+}
+.brand-intro-copy p{
+  margin:9px 0 0;
+  color:#aebdd6;
+  font-size:15px;
+  letter-spacing:.12px;
+}
+@media(max-width:620px){
+  .brand-intro{
+    width:calc(100% - 28px);
+    min-height:104px;
+    margin:14px auto 5px;
+    padding:17px 15px;
+    gap:13px;
+    border-radius:18px;
+  }
+  .brand-intro-mark{width:62px;height:62px;border-radius:17px}
+  .brand-intro-mark img{width:42px;height:40px}
+  .brand-intro-title{font-size:35px;letter-spacing:-2px}
+  .brand-intro-copy p{margin-top:7px;font-size:12px;line-height:1.35}
+}
