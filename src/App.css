@@ -46,7 +46,7 @@
 
 
 /* GuArKa support center and operator inbox */
-.support-overlay{z-index:80}
+.support-overlay{z-index:110}
 .support-modal{width:min(1040px,100%);height:min(760px,92vh);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding:24px;background:linear-gradient(155deg,#121e34,#091222);border:1px solid #2e4569;border-radius:22px;box-shadow:0 28px 100px #000b}
 .support-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:0 48px 18px 0;border-bottom:1px solid #243653;position:relative}
 .support-header .modal-close{top:0;right:0}
