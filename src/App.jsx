@@ -2428,6 +2428,7 @@ function App() {
                     <a href="#admin-disputes">Споры</a>
                     <a href="#admin-orders">Заказы</a>
                     <a href="#admin-security">Безопасность</a>
+                    <button type="button" className="admin-page-support-link" onClick={() => openSupport(null, 'buyer')}>Поддержка и обращения</button>
                   </nav>
 
                   <section className="admin-overview-grid" aria-label="Основная статистика GuArKa">
