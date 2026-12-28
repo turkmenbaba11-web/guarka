@@ -2375,9 +2375,9 @@ function App() {
                   <span className="admin-page-kicker">GUARKA / ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ</span>
                   <div className="auth-icon">🔐</div>
                   <h1>Админ-панель временно недоступна на этом адресе</h1>
-                  <p>Для защиты пароля и данных администратора требуется HTTPS. Сертификат для guarka.store пока не выдан, поэтому не вводите пароль и не используйте админ-панель на этой HTTP-странице.</p>
+                  <p>Для защиты пароля и данных администратора требуется HTTPS. Проверка GitHub показала, что сертификат для guarka.store пока не выдан. Не вводи пароль и не выполняй административные действия на этой HTTP-странице.</p>
                   <div className="admin-denied-actions">
-                    <button type="button" className="primary-button" onClick={() => window.location.replace('https://turkmenbaba11-web.github.io/guarka/#/moytra1998')}>Открыть защищённую панель</button>
+                    <button type="button" className="primary-button" onClick={() => window.location.assign('https://github.com/turkmenbaba11-web/guarka/settings/pages')}>Открыть настройки HTTPS в GitHub</button>
                     <button type="button" className="secondary-button" onClick={() => window.location.replace(publicHomePath)}>Вернуться на сайт</button>
                   </div>
                 </section>
