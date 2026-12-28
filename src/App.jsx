@@ -376,7 +376,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
       body: { action: 'list_password_requests' },
     })
     if (requestError || data?.error) {
-      setError('Parol dikeltmek ýüz tutmalaryny ýükläp bolmady: ' + (data?.error || requestError?.message || 'Unknown error'))
+      setError('Не удалось загрузить запросы на восстановление пароля: ' + russianUiError(data?.error || requestError, 'Проверьте защищённое соединение и попробуйте ещё раз.'))
     } else {
       const rows = data?.requests || []
       setRecoveryRequests(rows)
@@ -399,7 +399,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
       body: { action: 'update_password_request', requestId: activeRecoveryRequest.id, status },
     })
     if (updateError || data?.error) {
-      setError('Ýüz tutmanyň ýagdaýy üýtgedilmedi: ' + (data?.error || updateError?.message || 'Unknown error'))
+      setError('Не удалось изменить статус обращения: ' + russianUiError(data?.error || updateError, 'Проверьте соединение и попробуйте ещё раз.'))
     } else {
       setActiveRecoveryRequest(data.request)
       setRecoveryRequests((current) => current.map((item) => item.id === data.request.id ? data.request : item))
@@ -419,7 +419,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
         .eq('conversation_id', activeConversation.id)
         .order('created_at', { ascending: true })
       if (!alive) return
-      if (loadError) setError('Hatlary ýükläp bolmady: ' + loadError.message)
+      if (loadError) setError('Не удалось загрузить сообщения: ' + russianUiError(loadError, 'Проверьте соединение и попробуйте ещё раз.'))
       else setMessages(data || [])
     }
     loadMessages()
@@ -877,6 +877,18 @@ const RU_TRANSLATIONS = {
 'Täzele':'Обновить'
 ,
 '© 2026 GuArKa. Ähli hukuklar goralan.':'© 2026 GuArKa. Все права защищены.'
+
+  ,'Satyn almak':'Купить'
+  ,'🛒 Satyn almak':'🛒 Купить'
+  ,'Satyjy:':'Продавец:'
+  ,'Profili gör':'Посмотреть профиль'
+  ,'Profili gör →':'Посмотреть профиль →'
+  ,'Jemi hasaba alnan':'Всего зарегистрировано'
+  ,'Hasaba alnan':'Зарегистрировано'
+  ,'Salam! Men balansymy doldurmak isleýärin.':'Здравствуйте! Я хочу пополнить баланс.'
+  ,'Meniň GuArKa ID:':'Мой GuArKa ID:'
+  ,'Salam! Men haryt satyn almak isleýärin, emma balansym ýeterlik däl.':'Здравствуйте! Я хочу купить товар, но средств на балансе недостаточно.'
+  ,'Haýyş, balansy doldurmak boýunça kömek ediň.':'Пожалуйста, помогите пополнить баланс.'
 };
 /* eslint-enable no-dupe-keys */
 const TM_TRANSLATIONS = Object.fromEntries(Object.entries(RU_TRANSLATIONS).map(([turkmen, russian]) => [russian, turkmen]));
@@ -914,6 +926,52 @@ function applyLanguageTranslations(root, language) {
      if (translated && translated !== value) el.setAttribute(attr, translated);
    });
  });
+}
+
+function russianUiError(value, fallback = 'Не удалось выполнить запрос. Попробуйте ещё раз.') {
+  const raw = typeof value === 'string'
+    ? value
+    : value?.message || value?.error_description || value?.details || ''
+  const message = String(raw).trim()
+  if (!message) return fallback
+  const normalized = message.toLowerCase().replace(/\\s+/g, ' ')
+  const exact = new Map([
+    ['failed to send a request to the edge function', 'Не удалось подключиться к серверной функции. Откройте GuArKa по защищённому HTTPS-адресу и повторите запрос.'],
+    ['failed to fetch', 'Не удалось связаться с сервером. Проверьте подключение к интернету и повторите запрос.'],
+    ['network request failed', 'Не удалось связаться с сервером. Проверьте подключение к интернету и повторите запрос.'],
+    ['authentication required.', 'Для выполнения действия необходимо войти в аккаунт.'],
+    ['session is not valid. please sign in again.', 'Сессия истекла. Войдите в аккаунт заново.'],
+    ['you do not have permission to use this action.', 'У вашего аккаунта нет прав на выполнение этого действия.'],
+    ['only an administrator can search users.', 'Искать пользователей может только администратор.'],
+    ['only an administrator can view user statistics.', 'Просматривать статистику может только администратор.'],
+    ['only an administrator can view user details.', 'Просматривать данные пользователя может только администратор.'],
+    ['could not search user id.', 'Не удалось выполнить поиск по GuArKa ID.'],
+    ['could not search user profiles.', 'Не удалось выполнить поиск по профилям пользователей.'],
+    ['user account was not found.', 'Аккаунт пользователя не найден.'],
+    ['could not load user profile.', 'Не удалось загрузить профиль пользователя.'],
+    ['could not load user balance.', 'Не удалось загрузить баланс пользователя.'],
+    ['could not load balance history.', 'Не удалось загрузить историю операций.'],
+    ['only an administrator can top up balances.', 'Пополнять баланс пользователей может только администратор.'],
+    ['no user was found with this guarka id.', 'Пользователь с таким GuArKa ID не найден.'],
+    ['could not find this guarka id.', 'Не удалось найти этот GuArKa ID.'],
+    ['invalid user id.', 'Некорректный идентификатор пользователя.'],
+    ['method not allowed.', 'Этот способ запроса не поддерживается.'],
+    ['invalid request body.', 'Сервер получил запрос в неверном формате.'],
+  ])
+  if (exact.has(normalized)) return exact.get(normalized)
+  if (/cors|cross-origin|access-control-allow-origin/.test(normalized)) {
+    return 'Браузер заблокировал запрос к серверу. Откройте защищённую HTTPS-версию GuArKa и повторите попытку.'
+  }
+  if (/401|unauthorized|not authorized|authentication/.test(normalized)) {
+    return 'Не удалось подтвердить вход. Войдите в аккаунт заново.'
+  }
+  if (/403|forbidden|permission|administrator/.test(normalized)) {
+    return 'Недостаточно прав для выполнения этого действия.'
+  }
+  if (/timeout|timed out/.test(normalized)) {
+    return 'Сервер не ответил вовремя. Повторите попытку.'
+  }
+  return fallback
 }
 
 function translateInitialSupportTopic(topic) {
@@ -1281,8 +1339,15 @@ function App() {
   const [user, setUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [authMode, setAuthMode] = useState(null)
-  const isAdminPath = typeof window !== 'undefined'
-    && window.location.pathname.replace(/\/+$/, '') === '/moytra1998'
+  const isGitHubPagesHost = typeof window !== 'undefined'
+    && window.location.hostname === 'turkmenbaba11-web.github.io'
+  const publicHomePath = isGitHubPagesHost ? '/guarka/' : '/'
+  const isAdminPath = typeof window !== 'undefined' && (
+    window.location.pathname.replace(/\\/+$/, '') === '/moytra1998'
+    || (isGitHubPagesHost
+      && window.location.pathname.replace(/\\/+$/, '') === '/guarka'
+      && window.location.hash === '#/moytra1998')
+  )
   const [phone, setPhone] = useState('+993')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -1466,7 +1531,9 @@ function App() {
   useEffect(() => {
     if (!isAdminPath || !authReady) return
 
-    if (user?.isAdmin) {
+    if (window.location.protocol !== 'https:') {
+      setAuthMode('adminInsecureOrigin')
+    } else if (user?.isAdmin) {
       setAuthError('')
       setAuthMode('admin')
     } else if (user) {
@@ -1597,7 +1664,7 @@ function App() {
       },
     })
     if (error || data?.error) {
-      setAdminCreditError(data?.error || error?.message || 'Balansy dolduryp bolmady.')
+      setAdminCreditError(russianUiError(data?.error || error, 'Не удалось пополнить баланс. Проверьте данные и повторите попытку.'))
     } else {
       setAdminUserDetails((current) => current ? ({
         ...current,
@@ -1625,7 +1692,7 @@ function App() {
       },
     })
     if (error || data?.error) {
-      setAdminPasswordError(data?.error || error?.message || 'Paroly üýtgedip bolmady.')
+      setAdminPasswordError(russianUiError(data?.error || error, 'Не удалось изменить пароль. Проверьте данные и повторите попытку.'))
     } else {
       setAdminPasswordNotice('Ulanyjynyň paroly üstünlikli üýtgedildi.')
       setAdminPasswordPhone('')
@@ -1642,7 +1709,7 @@ function App() {
       body: { action: 'admin_dashboard' },
     })
     if (error || data?.error) {
-      setAdminError(data?.error || error?.message || 'Admin maglumatlaryny ýükläp bolmady.')
+      setAdminError(russianUiError(data?.error || error, 'Не удалось загрузить статистику. Проверьте защищённое соединение и повторите попытку.'))
     } else {
       setAdminMetrics(data.metrics || null)
       setAdminUsers(data.users || [])
@@ -1714,14 +1781,14 @@ function App() {
     setAdminError('')
     setAdminUserDetails(null)
     const { data, error } = await supabase.functions.invoke('account-support', {
-      body: { action: 'admin_search_users', search: searchValue },
+      body: { action: 'admin_search_users', search: searchValue.toUpperCase().startsWith('GK-') ? searchValue.toUpperCase() : searchValue },
     })
     if (error || data?.error) {
-      setAdminError(data?.error || error?.message || 'Ulanyjyny tapyp bolmady.')
+      setAdminError(russianUiError(data?.error || error, 'Не удалось выполнить поиск пользователя. Проверьте GuArKa ID и защищённое соединение.'))
       setAdminUsers([])
     } else {
       setAdminUsers(data.users || [])
-      if (!(data.users || []).length) setAdminError('Bu ID ýa-da telefon belgisi boýunça ulanyjy tapylmady.')
+      if (!(data.users || []).length) setAdminError('Пользователь с ID или номером телефона ' + searchValue.toUpperCase() + ' не найден.')
     }
     setAdminLoading(false)
   }
@@ -1735,7 +1802,7 @@ function App() {
       body: { action: 'admin_user_detail', userId: target.id },
     })
     if (error || data?.error) {
-      setAdminError(data?.error || error?.message || 'Ulanyjy maglumatlaryny ýükläp bolmady.')
+      setAdminError(russianUiError(data?.error || error, 'Не удалось загрузить карточку пользователя. Попробуйте ещё раз.'))
     } else {
       setAdminUserDetails(data)
     }
@@ -1940,7 +2007,7 @@ function App() {
     }
     setUser(null)
     setAuthMode(null)
-    if (isAdminPath) window.location.replace('/')
+    if (isAdminPath) window.location.replace(publicHomePath)
   }
 
   // Only approved products are visible in the public catalog.
@@ -2281,11 +2348,11 @@ function App() {
         {/* Authentication and seller modal */}
         {authMode && (
           <div
-            className={'modal-overlay' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' ? ' admin-page-overlay' : isAdminPath ? ' admin-login-route-overlay' : '')}
+            className={'modal-overlay' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' || authMode === 'adminInsecureOrigin' ? ' admin-page-overlay' : isAdminPath ? ' admin-login-route-overlay' : '')}
             onClick={() => { if (!isAdminPath) setAuthMode(null) }}
           >
             <div
-              className={'auth-modal' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' ? ' admin-page-content' : isAdminPath ? ' admin-login-route-content' : '')}
+              className={'auth-modal' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' || authMode === 'adminInsecureOrigin' ? ' admin-page-content' : isAdminPath ? ' admin-login-route-content' : '')}
               style={authMode === 'sellerProfile' ? { maxHeight: '90vh', overflowY: 'auto' } : undefined}
               onClick={(event) => event.stopPropagation()}
             >
@@ -2303,7 +2370,18 @@ function App() {
                   <p>Войдите под административным аккаунтом. Обычные аккаунты не имеют доступа к этому разделу.</p>
                 </header>
               )}
-              {authMode === 'adminAccessDenied' ? (
+              {authMode === 'adminInsecureOrigin' ? (
+                <section className="admin-access-denied admin-insecure-warning">
+                  <span className="admin-page-kicker">GUARKA / ЗАЩИЩЁННОЕ СОЕДИНЕНИЕ</span>
+                  <div className="auth-icon">🔐</div>
+                  <h1>Админ-панель временно недоступна на этом адресе</h1>
+                  <p>Для защиты пароля и данных администратора требуется HTTPS. Сертификат для guarka.store пока не выдан, поэтому не вводите пароль и не используйте админ-панель на этой HTTP-странице.</p>
+                  <div className="admin-denied-actions">
+                    <button type="button" className="primary-button" onClick={() => window.location.replace('https://turkmenbaba11-web.github.io/guarka/#/moytra1998')}>Открыть защищённую панель</button>
+                    <button type="button" className="secondary-button" onClick={() => window.location.replace(publicHomePath)}>Вернуться на сайт</button>
+                  </div>
+                </section>
+              ) : authMode === 'adminAccessDenied' ? (
                 <section className="admin-access-denied">
                   <span className="admin-page-kicker">GUARKA / ЗАЩИЩЁННЫЙ РАЗДЕЛ</span>
                   <div className="auth-icon">🔒</div>
@@ -2311,7 +2389,7 @@ function App() {
                   <p>Этот раздел доступен только аккаунту с административной ролью GuArKa. Скрытый адрес не заменяет проверку прав.</p>
                   <div className="admin-denied-actions">
                     <button type="button" className="primary-button" onClick={logout}>Выйти из аккаунта</button>
-                    <button type="button" className="secondary-button" onClick={() => window.location.replace('/')}>Вернуться на сайт</button>
+                    <button type="button" className="secondary-button" onClick={() => window.location.replace(publicHomePath)}>Вернуться на сайт</button>
                   </div>
                 </section>
               ) : authMode === 'sellerProfile' ? (
@@ -2360,7 +2438,7 @@ function App() {
                       </div>
                     </>
                   ) : null}
-                  <button className="primary-button auth-submit" onClick={() => isAdminPath ? window.location.replace('/') : setAuthMode(null)}>Вернуться на сайт</button>
+                  <button className="primary-button auth-submit" onClick={() => isAdminPath ? window.location.replace(publicHomePath) : setAuthMode(null)}>Вернуться на сайт</button>
                 </>
               ) : authMode === 'editProfile' ? (
                 <>
