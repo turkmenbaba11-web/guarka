@@ -2237,6 +2237,13 @@ function App() {
                 ✕
               </button>
 
+              {isAdminPath && authMode === 'login' && (
+                <header className="admin-route-login-heading">
+                  <span className="admin-page-kicker">GUARKA / ЗАКРЫТЫЙ ВХОД</span>
+                  <h1>Панель администратора</h1>
+                  <p>Войдите под административным аккаунтом. Обычные аккаунты не имеют доступа к этому разделу.</p>
+                </header>
+              )}
               {authMode === 'adminAccessDenied' ? (
                 <section className="admin-access-denied">
                   <span className="admin-page-kicker">GUARKA / ЗАЩИЩЁННЫЙ РАЗДЕЛ</span>
