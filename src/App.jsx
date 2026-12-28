@@ -1280,7 +1280,7 @@ function App() {
   const [authReady, setAuthReady] = useState(false)
   const [authMode, setAuthMode] = useState(null)
   const isAdminPath = typeof window !== 'undefined'
-    && window.location.pathname.replace(/\\/+$/, '') === '/moytra1998'
+    && window.location.pathname.replace(/\/+$/, '') === '/moytra1998'
   const [phone, setPhone] = useState('+993')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -2759,7 +2759,7 @@ function App() {
                       </div>
                     ))}
                   </div>
-                  <button className="primary-button auth-submit" onClick={() => setAuthMode(null)}>Ýap</button>
+                  <button className="primary-button auth-submit" onClick={() => isAdminPath ? window.location.replace('/') : setAuthMode(null)}>На главную</button>
                 </>
               ) : authMode === 'seller' ? (
                 <>
