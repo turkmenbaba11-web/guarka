@@ -10,6 +10,7 @@ on:
       - 'package-lock.json'
       - 'index.html'
       - 'vite.config.js'
+      - '.github/workflows/deploy.yml'
   workflow_dispatch:
 
 permissions:
@@ -34,11 +35,18 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm install
+      - name: Run ESLint
+        run: npm run lint
       - name: Build website
         run: npm run build
         env:
           VITE_SUPABASE_URL: https://fqonpzvpvsadwrauzyab.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_JP55dg46xz_VlU6TptFu8g_ZRLlqczD
+      - name: Verify SPA admin route fallback
+        run: |
+          test -f dist/404.html
+          grep -q "__ghp" dist/404.html
+          grep -R -q "moytra1998" dist/assets
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload website artifact
