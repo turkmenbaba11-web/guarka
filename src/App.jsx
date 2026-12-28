@@ -1317,6 +1317,12 @@ function App() {
   const [adminUserDetails, setAdminUserDetails] = useState(null)
   const [adminUserDetailsLoading, setAdminUserDetailsLoading] = useState(false)
   const [adminLastUpdated, setAdminLastUpdated] = useState(null)
+  const [adminDisputes, setAdminDisputes] = useState([])
+  const [adminDisputesLoading, setAdminDisputesLoading] = useState(false)
+  const [adminDisputesError, setAdminDisputesError] = useState('')
+  const [adminDisputeBusy, setAdminDisputeBusy] = useState('')
+  const [adminDisputeNotes, setAdminDisputeNotes] = useState({})
+  const [adminDisputeResolutions, setAdminDisputeResolutions] = useState({})
 
   function openSupport(order = null, requesterType = 'buyer', initialTopic = '') {
     if (!user?.id) { setAuthMode('login'); return }
@@ -1401,6 +1407,7 @@ function App() {
       loadProducts()
       loadOrders()
       loadSellerReviews()
+      loadAdminDisputes()
     }
     refreshAdminData()
     const refresh = window.setInterval(refreshAdminData, 60000)
@@ -1640,6 +1647,56 @@ function App() {
       setAdminLastUpdated(new Date())
     }
     setAdminLoading(false)
+  }
+
+  async function loadAdminDisputes() {
+    if (!user?.isAdmin) return
+    setAdminDisputesLoading(true)
+    setAdminDisputesError('')
+    const { data, error } = await supabase.from('order_disputes')
+      .select('id, order_id, buyer_id, seller_id, reason, details, status, admin_note, resolution, reviewed_by, created_at, updated_at, resolved_at')
+      .order('created_at', { ascending: false })
+      .limit(200)
+    if (error) {
+      console.error('GuArKa admin disputes load error:', error)
+      setAdminDisputesError('Не удалось загрузить споры: ' + error.message)
+      setAdminDisputes([])
+    } else {
+      setAdminDisputes(data || [])
+    }
+    setAdminDisputesLoading(false)
+  }
+
+  async function updateAdminDispute(dispute, nextStatus) {
+    if (!user?.isAdmin || !dispute?.id) return
+    const allowedStatuses = ['open', 'under_review', 'awaiting_info', 'resolved_buyer', 'resolved_seller', 'closed']
+    if (!allowedStatuses.includes(nextStatus)) return
+
+    const note = (adminDisputeNotes[dispute.id] ?? dispute.admin_note ?? '').trim()
+    const resolution = (adminDisputeResolutions[dispute.id] ?? dispute.resolution ?? '').trim()
+    if (['resolved_buyer', 'resolved_seller'].includes(nextStatus) && resolution.length < 3) {
+      alert('Для завершения спора укажи решение минимум в 3 символах.')
+      return
+    }
+
+    setAdminDisputeBusy(dispute.id)
+    const resolved = ['resolved_buyer', 'resolved_seller', 'closed'].includes(nextStatus)
+    const { error } = await supabase.from('order_disputes').update({
+      status: nextStatus,
+      admin_note: note || null,
+      resolution: resolution || null,
+      reviewed_by: user.id,
+      updated_at: new Date().toISOString(),
+      resolved_at: resolved ? new Date().toISOString() : null,
+    }).eq('id', dispute.id)
+
+    if (error) {
+      console.error('GuArKa admin dispute update error:', error)
+      alert('Не удалось обновить спор: ' + error.message)
+    } else {
+      await loadAdminDisputes()
+    }
+    setAdminDisputeBusy('')
   }
 
   async function searchAdminUsers(event) {
@@ -1916,6 +1973,7 @@ function App() {
     ? sellerReviews.reduce((sum, item) => sum + Number(item.rating || 0), 0) / sellerReviews.length
     : null
   const adminSellerCount = new Set(sellerProducts.map((item) => item.sellerId).filter(Boolean)).size
+  const adminOpenDisputes = adminDisputes.filter((item) => ['open', 'under_review', 'awaiting_info'].includes(item.status)).length
 
   useEffect(() => {
     setVisibleProductCount(12)
@@ -2223,7 +2281,7 @@ function App() {
         {authMode && (
           <div
             className={'modal-overlay' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' ? ' admin-page-overlay' : isAdminPath ? ' admin-login-route-overlay' : '')}
-            onClick={() => setAuthMode(null)}
+            onClick={() => { if (!isAdminPath) setAuthMode(null) }}
           >
             <div
               className={'auth-modal' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' ? ' admin-page-content' : isAdminPath ? ' admin-login-route-content' : '')}
@@ -2301,7 +2359,7 @@ function App() {
                       </div>
                     </>
                   ) : null}
-                  <button className="primary-button auth-submit" onClick={() => setAuthMode(null)}>Ýap</button>
+                  <button className="primary-button auth-submit" onClick={() => isAdminPath ? window.location.replace('/') : setAuthMode(null)}>Вернуться на сайт</button>
                 </>
               ) : authMode === 'editProfile' ? (
                 <>
@@ -2368,6 +2426,7 @@ function App() {
                     <a href="#admin-overview">Обзор</a>
                     <a href="#admin-users">Пользователи</a>
                     <a href="#admin-moderation">Модерация</a>
+                    <a href="#admin-disputes">Споры</a>
                     <a href="#admin-orders">Заказы</a>
                     <a href="#admin-security">Безопасность</a>
                   </nav>
@@ -2419,9 +2478,9 @@ function App() {
                       <small>Успешно закрытые сделки</small>
                     </article>
                     <article className="admin-overview-card is-warning">
-                      <span>Споры с поддержкой</span>
-                      <strong>{adminDisputedOrders}</strong>
-                      <small>Заказы со статусом спора</small>
+                      <span>Открытые споры</span>
+                      <strong>{adminDisputesLoading ? '…' : adminOpenDisputes}</strong>
+                      <small>{adminDisputes.length} споров всего</small>
                     </article>
                     <article className="admin-overview-card">
                       <span>Отзывы покупателей</span>
@@ -2631,6 +2690,60 @@ function App() {
                       <button type="submit" className="primary-button auth-submit" disabled={adminPasswordBusy || !adminPasswordPhone.trim() || adminPasswordValue.length < 6}>{adminPasswordBusy ? 'Üýtgedilýär...' : 'Täze paroly bellemek'}</button>
                     </form>
                   </div>
+                  <section className="admin-disputes-section" id="admin-disputes" aria-label="Рассмотрение споров">
+                    <div className="admin-disputes-heading">
+                      <div>
+                        <h3>Споры покупателей и продавцов</h3>
+                        <p>Проверяй детали, фиксируй решение и меняй статус рассмотрения.</p>
+                      </div>
+                      <button type="button" className="secondary-button" onClick={loadAdminDisputes} disabled={adminDisputesLoading}>
+                        {adminDisputesLoading ? 'Загрузка…' : 'Обновить'}
+                      </button>
+                    </div>
+                    <p className="admin-disputes-safety-note">
+                      Изменение статуса и запись решения не переводят деньги и не меняют баланс. Финансовое урегулирование должно выполняться отдельной проверенной операцией.
+                    </p>
+                    {adminDisputesError && <p className="auth-error">{adminDisputesError}</p>}
+                    {adminDisputesLoading && !adminDisputes.length ? (
+                      <p className="auth-description">Загрузка споров…</p>
+                    ) : adminDisputes.length === 0 ? (
+                      <p className="auth-description">Открытых и завершённых споров пока нет.</p>
+                    ) : adminDisputes.map((dispute) => (
+                      <article className="admin-dispute-card" key={dispute.id}>
+                        <div className="admin-dispute-topline">
+                          <strong>{dispute.reason}</strong>
+                          <span className={'admin-dispute-status status-' + dispute.status}>{({
+                            open: 'Открыт',
+                            under_review: 'На рассмотрении',
+                            awaiting_info: 'Ожидает информацию',
+                            resolved_buyer: 'Решён в пользу покупателя',
+                            resolved_seller: 'Решён в пользу продавца',
+                            closed: 'Закрыт',
+                          })[dispute.status] || dispute.status}</span>
+                        </div>
+                        <p>{dispute.details}</p>
+                        <div className="admin-dispute-meta">
+                          <span>Создан: {new Date(dispute.created_at).toLocaleString('ru-RU')}</span>
+                          <span>ID заказа: {dispute.order_id}</span>
+                        </div>
+                        <label className="auth-field">Заметка администратора
+                          <textarea rows={2} maxLength={4000} value={adminDisputeNotes[dispute.id] ?? dispute.admin_note ?? ''} onChange={(event) => setAdminDisputeNotes((current) => ({ ...current, [dispute.id]: event.target.value }))} placeholder="Внутренняя заметка по спору"/>
+                        </label>
+                        <label className="auth-field">Решение / итог рассмотрения
+                          <textarea rows={2} maxLength={4000} value={adminDisputeResolutions[dispute.id] ?? dispute.resolution ?? ''} onChange={(event) => setAdminDisputeResolutions((current) => ({ ...current, [dispute.id]: event.target.value }))} placeholder="Опиши принятое решение"/>
+                        </label>
+                        <div className="admin-dispute-actions">
+                          <button type="button" className="secondary-button" disabled={adminDisputeBusy === dispute.id} onClick={() => updateAdminDispute(dispute, 'under_review')}>На рассмотрение</button>
+                          <button type="button" className="secondary-button" disabled={adminDisputeBusy === dispute.id} onClick={() => updateAdminDispute(dispute, 'awaiting_info')}>Запросить данные</button>
+                          <button type="button" className="primary-button" disabled={adminDisputeBusy === dispute.id} onClick={() => updateAdminDispute(dispute, 'resolved_buyer')}>В пользу покупателя</button>
+                          <button type="button" className="primary-button" disabled={adminDisputeBusy === dispute.id} onClick={() => updateAdminDispute(dispute, 'resolved_seller')}>В пользу продавца</button>
+                          <button type="button" className="secondary-button" disabled={adminDisputeBusy === dispute.id} onClick={() => updateAdminDispute(dispute, 'closed')}>Закрыть без решения</button>
+                          {adminDisputeBusy === dispute.id && <span className="admin-dispute-saving">Сохраняю…</span>}
+                        </div>
+                      </article>
+                    ))}
+                  </section>
+
                   <div className="my-products admin-orders-section" id="admin-orders" style={{ marginTop: 24, textAlign: 'left' }}>
                     <h3 style={{ marginBottom: 12 }}>Ähli sargytlar ({orders.length})</h3>
                     {ordersLoading ? (
