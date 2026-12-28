@@ -1964,7 +1964,6 @@ function App() {
   const adminRejectedProducts = sellerProducts.filter((item) => item.status === 'rejected').length
   const adminPendingOrders = orders.filter((item) => item.status === 'pending').length
   const adminCompletedOrders = orders.filter((item) => item.status === 'completed').length
-  const adminDisputedOrders = orders.filter((item) => item.status === 'disputed').length
   const adminAwaitingOrders = orders.filter((item) => item.status === 'awaiting_confirmation').length
   const adminCompletedOrderValue = orders
     .filter((item) => item.status === 'completed' && (!item.currency || item.currency === 'TMT'))
