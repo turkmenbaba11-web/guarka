@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <title>GuArKa</title>
+  </head>
+  <body>
+    <script>
+      // GitHub Pages fallback for the private client-side admin route.
+      // The app validates this path against a strict allow-list before restoring it.
+      const requestedPath = window.location.pathname + window.location.search + window.location.hash;
+      window.location.replace('/?__ghp=' + encodeURIComponent(requestedPath.split(/[?#]/)[0]));
+    </script>
+    <noscript>Для открытия GuArKa требуется включённый JavaScript.</noscript>
+  </body>
+</html>
