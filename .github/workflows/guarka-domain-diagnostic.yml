@@ -21,6 +21,10 @@ jobs:
           dig +short guarka.store A
           dig +short www.guarka.store CNAME
           dig +short www.guarka.store A
+          echo "=== AAAA / CAA / NS ==="
+          dig +noall +answer guarka.store AAAA
+          dig +noall +answer guarka.store CAA
+          dig +noall +answer guarka.store NS
           echo
           echo "=== HTTPS with certificate validation ==="
           curl -sS -I -L --connect-timeout 10 --max-time 30 https://guarka.store/
