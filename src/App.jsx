@@ -354,7 +354,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
       if (!isOperator) query = query.eq('user_id', user.id)
       const { data, error: loadError } = await query
       if (!alive) return
-      if (loadError) setError('Goldaw ýüz tutmalaryny ýükläp bolmady: ' + loadError.message)
+      if (loadError) setError('Не удалось загрузить обращения в поддержку: ' + russianUiError(loadError, 'Проверьте соединение и повторите попытку.'))
       else setConversations(data || [])
       setLoading(false)
     }
@@ -460,7 +460,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
       .select(conversationFields)
       .single()
     if (conversationError) {
-      setError('Ýüz tutma döredilmedi: ' + conversationError.message)
+      setError('Не удалось создать обращение: ' + russianUiError(conversationError, 'Проверьте соединение и попробуйте ещё раз.'))
       setSending(false)
       return
     }
@@ -473,7 +473,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
     setActiveConversation(conversation)
     setShowNew(false)
     setDraft('')
-    if (messageError) setError('Ýüz tutma döredildi, ýöne ilkinji hat iberilmedi: ' + messageError.message)
+    if (messageError) setError('Обращение создано, но первое сообщение не отправлено: ' + russianUiError(messageError, 'Проверьте соединение и повторите попытку.'))
     else setMessages([first])
     setSending(false)
   }
@@ -504,7 +504,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
       .eq('id', activeConversation.id)
       .select(conversationFields)
       .single()
-    if (updateError) setError('Ýüz tutmanyň ýagdaýy üýtgedilmedi: ' + updateError.message)
+    if (updateError) setError('Не удалось изменить статус обращения: ' + russianUiError(updateError, 'Проверьте соединение и повторите попытку.'))
     else {
       setActiveConversation(data)
       setConversations((current) => current.map((item) => item.id === data.id ? data : item))
@@ -717,7 +717,7 @@ function PasswordRecoveryDialog({ initialPhone, onClose }) {
       body: { action: 'submit_password_recovery', phone, message },
     })
     if (requestError || data?.error) {
-      setError(data?.error || requestError?.message || 'Ýüz tutmany iberip bolmady. Täzeden synanyşyň.')
+      setError(russianUiError(data?.error || requestError, 'Не удалось отправить обращение. Проверьте соединение и попробуйте ещё раз.'))
     } else {
       setSent(true)
     }
@@ -1050,7 +1050,7 @@ function App() {
       .maybeSingle()
     if (error) {
       console.error('GuArKa seller profile load error:', error)
-      setSellerProfileError('Satyjynyň profilini ýükläp bolmady: ' + error.message)
+      setSellerProfileError('Не удалось загрузить профиль продавца: ' + russianUiError(error, 'Попробуйте ещё раз.'))
     } else {
       setSellerProfile(data || { id: sellerId, display_name: 'GuArKa satyjysy', username: null, avatar_url: null, bio: '', created_at: null })
     }
@@ -1063,7 +1063,7 @@ function App() {
     const { data, error } = await supabase.from('profiles')
       .select('id, username, display_name, avatar_url, bio')
       .eq('id', user.id).maybeSingle()
-    if (error) { setProfileError('Profili ýükläp bolmady: ' + error.message); return }
+    if (error) { setProfileError('Не удалось загрузить профиль: ' + russianUiError(error, 'Попробуйте ещё раз.')); return }
     setProfileName(data?.display_name || user.name || '')
     setProfileUsername(data?.username || '')
     setProfileBio(data?.bio || '')
@@ -1090,7 +1090,7 @@ function App() {
     const path = `${user.id}/avatar-${Date.now()}.${extension}`
     const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type })
     if (error) {
-      setProfileError('Surat ýükläp bolmady: ' + error.message)
+      setProfileError('Не удалось загрузить фотографию: ' + russianUiError(error, 'Проверьте файл и попробуйте ещё раз.'))
     } else {
       const { data } = supabase.storage.from('avatars').getPublicUrl(path)
       setProfileAvatarUrl(data.publicUrl)
@@ -1119,7 +1119,7 @@ function App() {
       updated_at: new Date().toISOString(),
     })
     if (error) {
-      setProfileError(error.code === '23505' ? 'Bu ulanyjy ady eýýäm ulanylýar.' : 'Profil saklanmady: ' + error.message)
+      setProfileError(error.code === '23505' ? 'Это имя пользователя уже занято.' : 'Не удалось сохранить профиль: ' + russianUiError(error, 'Проверьте данные и попробуйте ещё раз.'))
       setProfileSaving(false)
       return
     }
@@ -1154,7 +1154,7 @@ function App() {
       order_id: order.id, buyer_id: user.id, seller_id: order.seller_id, rating, comment,
     })
     if (error) {
-      alert(error.code === '23505' ? 'Bu sargyt üçin eýýäm baha berildi.' : 'Teswir iberilmedi: ' + error.message)
+      alert(error.code === '23505' ? 'Вы уже оставили отзыв по этому заказу.' : 'Не удалось отправить отзыв: ' + russianUiError(error, 'Проверьте соединение и попробуйте ещё раз.'))
     } else {
       setReviewComments((current) => ({ ...current, [order.id]: '' }))
       await loadSellerReviews()
@@ -1196,7 +1196,7 @@ function App() {
       .order('created_at', { ascending: false })
     if (error) {
       console.error('GuArKa orders load error:', error)
-      setOrderMessage('Sargytlary ýükläp bolmady: ' + error.message)
+      setOrderMessage('Не удалось загрузить заказы: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
       setOrders([])
     } else {
       setOrders(data || [])
@@ -1219,7 +1219,7 @@ function App() {
       .update(updateData)
       .eq('id', order.id)
     if (error) {
-      alert('Sargyt ýagdaýyny üýtgetmek başartmady: ' + error.message)
+      alert('Не удалось изменить статус заказа: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
     } else {
       await Promise.all([loadOrders(), loadMyBalance()])
       if (nextStatus === 'rejected' || nextStatus === 'cancelled') {
@@ -1245,7 +1245,7 @@ function App() {
       .select('id, order_id, sender_id, body, is_system, created_at')
       .eq('order_id', order.id)
       .order('created_at', { ascending: true })
-    if (error) setChatError('Hatlary ýükläp bolmady: ' + error.message)
+    if (error) setChatError('Не удалось загрузить сообщения: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
     else setChatMessages(data || [])
     setChatLoading(false)
   }
@@ -1261,7 +1261,7 @@ function App() {
       body,
     }).select('id, order_id, sender_id, body, is_system, created_at').single()
     if (error) {
-      setChatError('Hat iberilmedi: ' + error.message)
+      setChatError('Не удалось отправить сообщение: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
       return
     }
     setChatMessages((current) => [...current, data])
@@ -1304,7 +1304,7 @@ function App() {
       .order('created_at', { ascending: false })
     if (error) {
       console.error('GuArKa products load error:', error)
-      setProductsError('Harytlary ýükläp bolmady: ' + error.message)
+      setProductsError('Не удалось загрузить товары: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
       setSellerProducts([])
     } else {
       const rows = data || []
@@ -1619,7 +1619,7 @@ function App() {
       setDisplayName('')
     } catch (error) {
       console.error('GuArKa auth error:', error)
-      setAuthError(error.message || 'Giriş etmek başartmady. Täzeden synanyşyň.')
+      setAuthError(russianUiError(error, 'Не удалось войти. Проверьте номер телефона и пароль.'))
     } finally {
       setAuthLoading(false)
     }
@@ -1634,7 +1634,7 @@ function App() {
     })
     if (!isActive) return
     if (error || data?.error) {
-      setBalanceError(data?.error || error?.message || 'Balansy ýükläp bolmady.')
+      setBalanceError(russianUiError(data?.error || error, 'Не удалось загрузить баланс. Проверьте соединение и повторите попытку.'))
     } else {
       setMyBalance(Number(data.balance || 0))
       setBalanceTransactions(data.transactions || [])
@@ -1728,7 +1728,7 @@ function App() {
       .limit(200)
     if (error) {
       console.error('GuArKa admin disputes load error:', error)
-      setAdminDisputesError('Не удалось загрузить споры: ' + error.message)
+      setAdminDisputesError('Не удалось загрузить споры: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
       setAdminDisputes([])
     } else {
       setAdminDisputes(data || [])
@@ -1761,7 +1761,7 @@ function App() {
 
     if (error) {
       console.error('GuArKa admin dispute update error:', error)
-      alert('Не удалось обновить спор: ' + error.message)
+      alert('Не удалось обновить спор: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
     } else {
       await loadAdminDisputes()
     }
@@ -1909,7 +1909,7 @@ function App() {
       alert(editingProductId ? 'Haryt üýtgedildi. Moderasiýa garaşýar.' : 'Haryt baza goşuldy. Moderasiýa garaşýar.')
     } catch (error) {
       console.error('GuArKa product save error:', error)
-      alert('Harydy saklap bolmady: ' + (error.message || 'Näbelli ýalňyşlyk'))
+      alert('Не удалось сохранить товар: ' + russianUiError(error, 'Проверьте данные объявления и попробуйте ещё раз.'))
     } finally {
       setAuthLoading(false)
     }
@@ -1956,7 +1956,7 @@ function App() {
           ? 'Bu haryt indi elýeterli däl.'
           : error.message === 'You cannot buy your own product'
             ? 'Öz harydyňyzy satyn alyp bilmersiňiz.'
-            : 'Sargyt döredilmedi: ' + error.message)
+            : 'Не удалось создать заказ: ' + russianUiError(error, 'Проверьте баланс и попробуйте ещё раз.'))
       }
       return
     }
@@ -1978,7 +1978,7 @@ function App() {
       .eq('id', productId)
 
     if (error) {
-      alert('Üýtgetmek başartmady: ' + error.message)
+      alert('Не удалось изменить объявление: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
       return
     }
 
@@ -1991,7 +1991,7 @@ function App() {
     if (!confirmed) return
     const { error } = await supabase.from('products').delete().eq('id', productId).eq('seller_id', user.id)
     if (error) {
-      alert('Pozup bolmady: ' + error.message)
+      alert('Не удалось удалить объявление: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
       return
     }
     if (selected?.id === productId) setSelected(null)
@@ -2002,7 +2002,7 @@ function App() {
   async function logout() {
     const { error } = await supabase.auth.signOut()
     if (error) {
-      alert(error.message)
+      alert(russianUiError(error, 'Не удалось выполнить действие. Повторите попытку.'))
       return
     }
     setUser(null)
@@ -2496,7 +2496,7 @@ function App() {
                       <h1>Панель администратора</h1>
                       <p>Обзор площадки, пользователи, товары и заказы</p>
                     </div>
-                    <button type="button" className="admin-back-button" onClick={() => isAdminPath ? window.location.replace('/') : setAuthMode(null)}>
+                    <button type="button" className="admin-back-button" onClick={() => isAdminPath ? window.location.replace(publicHomePath) : setAuthMode(null)}>
                       <span aria-hidden="true">←</span> На сайт
                     </button>
                   </header>
@@ -2839,7 +2839,7 @@ function App() {
                       </div>
                     ))}
                   </div>
-                  <button className="primary-button auth-submit" onClick={() => isAdminPath ? window.location.replace('/') : setAuthMode(null)}>На главную</button>
+                  <button className="primary-button auth-submit" onClick={() => isAdminPath ? window.location.replace(publicHomePath) : setAuthMode(null)}>На главную</button>
                 </>
               ) : authMode === 'seller' ? (
                 <>
