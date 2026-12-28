@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// GuArKa uses its custom domain at the site root.
+// Relative asset paths work on both the custom domain and the GitHub Pages project URL.
 export default defineConfig({
-  base: '/',
+  base: './',
   plugins: [react()],
 })
