@@ -934,7 +934,7 @@ function russianUiError(value, fallback = 'Не удалось выполнит�
     : value?.message || value?.error_description || value?.details || ''
   const message = String(raw).trim()
   if (!message) return fallback
-  const normalized = message.toLowerCase().replace(/\\s+/g, ' ')
+  const normalized = message.toLowerCase().replace(/\s+/g, ' ')
   const exact = new Map([
     ['failed to send a request to the edge function', 'Не удалось подключиться к серверной функции. Откройте GuArKa по защищённому HTTPS-адресу и повторите запрос.'],
     ['failed to fetch', 'Не удалось связаться с сервером. Проверьте подключение к интернету и повторите запрос.'],
@@ -1343,9 +1343,9 @@ function App() {
     && window.location.hostname === 'turkmenbaba11-web.github.io'
   const publicHomePath = isGitHubPagesHost ? '/guarka/' : '/'
   const isAdminPath = typeof window !== 'undefined' && (
-    window.location.pathname.replace(/\\/+$/, '') === '/moytra1998'
+    window.location.pathname.replace(/\/+$/, '') === '/moytra1998'
     || (isGitHubPagesHost
-      && window.location.pathname.replace(/\\/+$/, '') === '/guarka'
+      && window.location.pathname.replace(/\/+$/, '') === '/guarka'
       && window.location.hash === '#/moytra1998')
   )
   const [phone, setPhone] = useState('+993')
