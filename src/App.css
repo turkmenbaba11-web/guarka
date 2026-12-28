@@ -2347,3 +2347,70 @@
     grid-column:1 / -1;
   }
 }
+
+
+/* Hidden admin route login and denied-access states */
+.admin-login-route-overlay{
+  z-index:90;
+  padding:18px;
+  background:
+    radial-gradient(ellipse at 70% 8%,rgba(44,100,188,.18),transparent 36%),
+    #070e1c;
+  backdrop-filter:none;
+}
+.admin-login-route-content{
+  width:min(440px,100%);
+  max-height:calc(100dvh - 36px);
+  padding:27px;
+  border:1px solid #2a4265;
+  border-radius:20px;
+  background:linear-gradient(155deg,#14233b,#091321);
+  box-shadow:0 24px 80px rgba(0,0,0,.52);
+}
+.admin-login-route-content>.modal-close{display:none}
+.admin-route-login-heading{
+  margin:2px 0 18px;
+  text-align:center;
+}
+.admin-route-login-heading h1{
+  margin:8px 0;
+  color:#f3f7ff;
+  font-size:24px;
+}
+.admin-route-login-heading p{
+  margin:0;
+  color:#98accb;
+  font-size:12px;
+  line-height:1.55;
+}
+.admin-access-denied{
+  min-height:65vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:25px 8px;
+}
+.admin-access-denied h1{
+  margin:7px 0 8px;
+  color:#f4f7ff;
+  font-size:clamp(25px,4vw,36px);
+}
+.admin-access-denied p{
+  max-width:480px;
+  color:#a0b2ce;
+  font-size:14px;
+  line-height:1.65;
+}
+.admin-denied-actions{
+  width:min(360px,100%);
+  display:grid;
+  gap:10px;
+  margin-top:17px;
+}
+.admin-denied-actions button{min-height:44px}
+@media(max-width:620px){
+  .admin-login-route-overlay{padding:12px}
+  .admin-login-route-content{padding:22px 17px;border-radius:17px}
+}
