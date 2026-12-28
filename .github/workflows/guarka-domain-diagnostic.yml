@@ -36,3 +36,21 @@ jobs:
           echo "=== HTTP redirect ==="
           curl -sS -I -L --connect-timeout 10 --max-time 30 http://guarka.store/
           echo "HTTP curl exit: $?"
+
+          echo "=== Secure GitHub Pages fallback ==="
+          curl -sS -I -L --connect-timeout 10 --max-time 30 https://turkmenbaba11-web.github.io/guarka/
+          echo "GitHub Pages curl exit: $?"
+          echo
+          echo "=== Supabase CORS for secure fallback ==="
+          curl -sS -i -X OPTIONS "https://fqonpzvpvsadwrauzyab.supabase.co/functions/v1/account-support" \
+            -H "Origin: https://turkmenbaba11-web.github.io" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: apikey,authorization,content-type,x-client-info" \
+            --connect-timeout 10 --max-time 20
+          echo
+          echo "=== Supabase CORS for current insecure custom-domain origin ==="
+          curl -sS -i -X OPTIONS "https://fqonpzvpvsadwrauzyab.supabase.co/functions/v1/account-support" \
+            -H "Origin: http://guarka.store" \
+            -H "Access-Control-Request-Method: POST" \
+            -H "Access-Control-Request-Headers: apikey,authorization,content-type,x-client-info" \
+            --connect-timeout 10 --max-time 20
