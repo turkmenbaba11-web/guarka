@@ -2416,7 +2416,7 @@ function App() {
                       <h1>Панель администратора</h1>
                       <p>Обзор площадки, пользователи, товары и заказы</p>
                     </div>
-                    <button type="button" className="admin-back-button" onClick={() => setAuthMode(null)}>
+                    <button type="button" className="admin-back-button" onClick={() => isAdminPath ? window.location.replace('/') : setAuthMode(null)}>
                       <span aria-hidden="true">←</span> На сайт
                     </button>
                   </header>
