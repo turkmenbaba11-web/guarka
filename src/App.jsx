@@ -1277,7 +1277,10 @@ function App() {
 
   // Supabase session is the source of truth for signed-in users.
   const [user, setUser] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
   const [authMode, setAuthMode] = useState(null)
+  const isAdminPath = typeof window !== 'undefined'
+    && window.location.pathname.replace(/\\/+$/, '') === '/moytra1998'
   const [phone, setPhone] = useState('+993')
   const [password, setPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -1434,11 +1437,15 @@ function App() {
 
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) console.error('GuArKa session error:', error.message)
-      if (mounted) setUser(mapAuthUser(data?.session?.user))
+      if (mounted) {
+        setUser(mapAuthUser(data?.session?.user))
+        setAuthReady(true)
+      }
     })
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(mapAuthUser(session?.user))
+      setAuthReady(true)
     })
 
     return () => {
@@ -1446,6 +1453,36 @@ function App() {
       subscription.unsubscribe()
     }
   }, [])
+
+  useEffect(() => {
+    if (!isAdminPath || !authReady) return
+
+    if (user?.isAdmin) {
+      setAuthError('')
+      setAuthMode('admin')
+    } else if (user) {
+      setAuthMode('adminAccessDenied')
+    } else {
+      setAuthError('Войдите в административный аккаунт, чтобы продолжить.')
+      setAuthMode('login')
+    }
+  }, [isAdminPath, authReady, user?.id, user?.isAdmin])
+
+  useEffect(() => {
+    if (!isAdminPath) return
+    document.title = 'Закрытая панель управления | GuArKa'
+    let robots = document.querySelector('meta[name="robots"]')
+    if (!robots) {
+      robots = document.createElement('meta')
+      robots.name = 'robots'
+      document.head.appendChild(robots)
+    }
+    const previousRobots = robots.content
+    robots.content = 'noindex, nofollow, noarchive'
+    return () => {
+      robots.content = previousRobots
+    }
+  }, [isAdminPath])
 
   // Register or sign in with a phone number and password.
   async function handleAuth(event) {
@@ -1844,6 +1881,7 @@ function App() {
     }
     setUser(null)
     setAuthMode(null)
+    if (isAdminPath) window.location.replace('/')
   }
 
   // Only approved products are visible in the public catalog.
@@ -1938,17 +1976,6 @@ function App() {
                   <span>{user.isAdmin ? 'Admin' : user.name}</span>
                   {unreadTotal > 0 && <span className="nav-action-badge">{unreadTotal}</span>}
                 </button>
-
-                {user.isAdmin && (
-                  <button
-                    type="button"
-                    className="login nav-action-button nav-admin-button"
-                    onClick={() => setAuthMode('admin')}
-                  >
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
-                    <span>Admin paneli</span>
-                  </button>
-                )}
 
                 {(user.isSupportOperator || user.isAdmin) && (
                   <button
@@ -2195,11 +2222,11 @@ function App() {
         {/* Authentication and seller modal */}
         {authMode && (
           <div
-            className={'modal-overlay' + (authMode === 'admin' && user?.isAdmin ? ' admin-page-overlay' : '')}
+            className={'modal-overlay' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' ? ' admin-page-overlay' : isAdminPath ? ' admin-login-route-overlay' : '')}
             onClick={() => setAuthMode(null)}
           >
             <div
-              className={'auth-modal' + (authMode === 'admin' && user?.isAdmin ? ' admin-page-content' : '')}
+              className={'auth-modal' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' ? ' admin-page-content' : isAdminPath ? ' admin-login-route-content' : '')}
               style={authMode === 'sellerProfile' ? { maxHeight: '90vh', overflowY: 'auto' } : undefined}
               onClick={(event) => event.stopPropagation()}
             >
@@ -2210,7 +2237,18 @@ function App() {
                 ✕
               </button>
 
-              {authMode === 'sellerProfile' ? (
+              {authMode === 'adminAccessDenied' ? (
+                <section className="admin-access-denied">
+                  <span className="admin-page-kicker">GUARKA / ЗАЩИЩЁННЫЙ РАЗДЕЛ</span>
+                  <div className="auth-icon">🔒</div>
+                  <h1>Доступ запрещён</h1>
+                  <p>Этот раздел доступен только аккаунту с административной ролью GuArKa. Скрытый адрес не заменяет проверку прав.</p>
+                  <div className="admin-denied-actions">
+                    <button type="button" className="primary-button" onClick={logout}>Выйти из аккаунта</button>
+                    <button type="button" className="secondary-button" onClick={() => window.location.replace('/')}>Вернуться на сайт</button>
+                  </div>
+                </section>
+              ) : authMode === 'sellerProfile' ? (
                 <>
                   {sellerProfileLoading ? (
                     <><div className="auth-icon">👤</div><h2>Profil ýüklenýär...</h2></>
