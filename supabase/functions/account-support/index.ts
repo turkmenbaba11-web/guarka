@@ -20,6 +20,8 @@ const admin = createClient(supabaseUrl, serviceKey, {
 });
 
 const allowedOrigins = new Set([
+  "https://guarka.store",
+  "https://www.guarka.store",
   "https://turkmenbaba11-web.github.io",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
