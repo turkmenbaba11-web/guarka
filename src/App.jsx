@@ -1393,8 +1393,14 @@ function App() {
 
   useEffect(() => {
     if (authMode !== 'admin' || !user?.isAdmin) return
-    loadAdminDashboard()
-    const refresh = window.setInterval(loadAdminDashboard, 60000)
+    const refreshAdminData = () => {
+      loadAdminDashboard()
+      loadProducts()
+      loadOrders()
+      loadSellerReviews()
+    }
+    refreshAdminData()
+    const refresh = window.setInterval(refreshAdminData, 60000)
     return () => window.clearInterval(refresh)
   }, [authMode, user?.id])
 
@@ -1858,6 +1864,21 @@ function App() {
 
   const visibleProducts = filteredProducts.slice(0, visibleProductCount)
 
+  const adminPendingProducts = sellerProducts.filter((item) => item.status === 'pending').length
+  const adminActiveProducts = sellerProducts.filter((item) => item.status === 'active').length
+  const adminRejectedProducts = sellerProducts.filter((item) => item.status === 'rejected').length
+  const adminPendingOrders = orders.filter((item) => item.status === 'pending').length
+  const adminCompletedOrders = orders.filter((item) => item.status === 'completed').length
+  const adminDisputedOrders = orders.filter((item) => item.status === 'disputed').length
+  const adminAwaitingOrders = orders.filter((item) => item.status === 'awaiting_confirmation').length
+  const adminCompletedOrderValue = orders
+    .filter((item) => item.status === 'completed' && (!item.currency || item.currency === 'TMT'))
+    .reduce((sum, item) => sum + Number(item.price || 0), 0)
+  const adminAverageRating = sellerReviews.length
+    ? sellerReviews.reduce((sum, item) => sum + Number(item.rating || 0), 0) / sellerReviews.length
+    : null
+  const adminSellerCount = new Set(sellerProducts.map((item) => item.sellerId).filter(Boolean)).size
+
   useEffect(() => {
     setVisibleProductCount(12)
   }, [category, search])
@@ -1921,7 +1942,7 @@ function App() {
                 {user.isAdmin && (
                   <button
                     type="button"
-                    className="login nav-action-button"
+                    className="login nav-action-button nav-admin-button"
                     onClick={() => setAuthMode('admin')}
                   >
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 19 6v5c0 4.5-2.8 7.7-7 10-4.2-2.3-7-5.5-7-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
@@ -1942,7 +1963,7 @@ function App() {
 
                 <button
                   type="button"
-                  className="login nav-action-button"
+                  className="login nav-action-button nav-seller-button"
                   onClick={() => setAuthMode('seller')}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>
@@ -2174,11 +2195,11 @@ function App() {
         {/* Authentication and seller modal */}
         {authMode && (
           <div
-            className="modal-overlay"
+            className={'modal-overlay' + (authMode === 'admin' && user?.isAdmin ? ' admin-page-overlay' : '')}
             onClick={() => setAuthMode(null)}
           >
             <div
-              className="auth-modal"
+              className={'auth-modal' + (authMode === 'admin' && user?.isAdmin ? ' admin-page-content' : '')}
               style={authMode === 'sellerProfile' ? { maxHeight: '90vh', overflowY: 'auto' } : undefined}
               onClick={(event) => event.stopPropagation()}
             >
@@ -2287,17 +2308,93 @@ function App() {
                 </>
               ) : authMode === 'admin' && user?.isAdmin ? (
                 <>
-                  <div className="auth-icon">🛡️</div>
-                  <h2>GuArKa — Admin paneli</h2>
-                  <p className="auth-description">Täze bildirişleri barlaň we çap etmäge rugsat beriň.</p>
+                  <header className="admin-page-header" id="admin-overview">
+                    <div className="admin-page-heading">
+                      <span className="admin-page-kicker">GUARKA / УПРАВЛЕНИЕ</span>
+                      <h1>Панель администратора</h1>
+                      <p>Обзор площадки, пользователи, товары и заказы</p>
+                    </div>
+                    <button type="button" className="admin-back-button" onClick={() => setAuthMode(null)}>
+                      <span aria-hidden="true">←</span> На сайт
+                    </button>
+                  </header>
 
-                  <div className="account-details">
-                    <div><small>Barlagda</small><strong>{sellerProducts.filter((item) => item.status === 'pending').length}</strong></div>
-                    <div><small>Çap edildi</small><strong>{sellerProducts.filter((item) => item.status === 'active').length}</strong></div>
-                    <div><small>Ret edildi</small><strong>{sellerProducts.filter((item) => item.status === 'rejected').length}</strong></div>
-                  </div>
+                  <nav className="admin-page-nav" aria-label="Разделы панели администратора">
+                    <a href="#admin-overview">Обзор</a>
+                    <a href="#admin-users">Пользователи</a>
+                    <a href="#admin-moderation">Модерация</a>
+                    <a href="#admin-orders">Заказы</a>
+                    <a href="#admin-security">Безопасность</a>
+                  </nav>
 
-                  <section className="admin-users-panel">
+                  <section className="admin-overview-grid" aria-label="Основная статистика GuArKa">
+                    <article className="admin-overview-card">
+                      <span>Всего пользователей</span>
+                      <strong>{adminMetrics?.totalRegistered ?? '—'}</strong>
+                      <small>Зарегистрированные аккаунты</small>
+                    </article>
+                    <article className="admin-overview-card is-online">
+                      <span>Сейчас на сайте</span>
+                      <strong>{adminMetrics?.onlineNow ?? '—'}</strong>
+                      <small>Активность за последние 2 минуты</small>
+                    </article>
+                    <article className="admin-overview-card">
+                      <span>Посетители сегодня</span>
+                      <strong>{adminMetrics?.todayVisitors ?? '—'}</strong>
+                      <small>Уникальные посетители</small>
+                    </article>
+                    <article className="admin-overview-card">
+                      <span>Всего объявлений</span>
+                      <strong>{sellerProducts.length}</strong>
+                      <small>{adminSellerCount} продавцов с объявлениями</small>
+                    </article>
+                    <article className="admin-overview-card is-warning">
+                      <span>На модерации</span>
+                      <strong>{adminPendingProducts}</strong>
+                      <small>Ожидают решения администратора</small>
+                    </article>
+                    <article className="admin-overview-card is-success">
+                      <span>Опубликовано</span>
+                      <strong>{adminActiveProducts}</strong>
+                      <small>Активные объявления</small>
+                    </article>
+                    <article className="admin-overview-card">
+                      <span>Отклонено</span>
+                      <strong>{adminRejectedProducts}</strong>
+                      <small>Объявления, не прошедшие проверку</small>
+                    </article>
+                    <article className="admin-overview-card">
+                      <span>Всего заказов</span>
+                      <strong>{ordersLoading ? '…' : orders.length}</strong>
+                      <small>{adminPendingOrders} новых · {adminAwaitingOrders} ждут подтверждения</small>
+                    </article>
+                    <article className="admin-overview-card is-success">
+                      <span>Завершённые заказы</span>
+                      <strong>{adminCompletedOrders}</strong>
+                      <small>Успешно закрытые сделки</small>
+                    </article>
+                    <article className="admin-overview-card is-warning">
+                      <span>Споры с поддержкой</span>
+                      <strong>{adminDisputedOrders}</strong>
+                      <small>Заказы со статусом спора</small>
+                    </article>
+                    <article className="admin-overview-card">
+                      <span>Отзывы покупателей</span>
+                      <strong>{sellerReviews.length}</strong>
+                      <small>{adminAverageRating === null ? 'Пока нет оценок' : 'Средняя оценка ' + adminAverageRating.toFixed(1) + ' / 5'}</small>
+                    </article>
+                    <article className="admin-overview-card">
+                      <span>Сумма завершённых заказов</span>
+                      <strong>{adminCompletedOrderValue.toLocaleString('ru-RU', { maximumFractionDigits: 2 })} TMT</strong>
+                      <small>Объём заказов, не прибыль GuArKa</small>
+                    </article>
+                  </section>
+                  <p className="admin-overview-updated">
+                    Статистика обновляется автоматически каждую минуту.
+                    {adminLastUpdated ? ' Последнее обновление: ' + adminLastUpdated.toLocaleTimeString('ru-RU') : ''}
+                  </p>
+
+                  <section className="admin-users-panel" id="admin-users">
                     <div className="admin-users-title-row">
                       <div>
                         <h3>Ulanyjylar we statistika</h3>
@@ -2454,7 +2551,7 @@ function App() {
                     {adminLastUpdated && <p className="admin-stats-footnote">Täzelenen wagty: {adminLastUpdated.toLocaleTimeString()}</p>}
                   </section>
 
-                  <div className="my-products" style={{ marginTop: 22, textAlign: 'left' }}>
+                  <div className="my-products admin-moderation-section" id="admin-moderation" style={{ marginTop: 22, textAlign: 'left' }}>
                     <h3 style={{ marginBottom: 12 }}>Barlag garaşýan bildirişler</h3>
                     {sellerProducts.filter((item) => item.status === 'pending').length === 0 ? (
                       <p className="auth-description">Häzirlikçe barlanmadyk bildiriş ýok.</p>
@@ -2474,7 +2571,7 @@ function App() {
                       </div>
                     ))}
                   </div>
-                  <div className="admin-password-panel">
+                  <div className="admin-password-panel" id="admin-security">
                     <h3>Ulanyjynyň parolyny üýtgetmek</h3>
                     <p className="auth-description">Ulanyjynyň telefon belgisini we täze paroly giriziň. Ilki bilen hasabyň eýesiniň şahsyýetini goldaw arkaly tassyklaň.</p>
                     <form onSubmit={changeUserPassword}>
@@ -2489,7 +2586,7 @@ function App() {
                       <button type="submit" className="primary-button auth-submit" disabled={adminPasswordBusy || !adminPasswordPhone.trim() || adminPasswordValue.length < 6}>{adminPasswordBusy ? 'Üýtgedilýär...' : 'Täze paroly bellemek'}</button>
                     </form>
                   </div>
-                  <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
+                  <div className="my-products admin-orders-section" id="admin-orders" style={{ marginTop: 24, textAlign: 'left' }}>
                     <h3 style={{ marginBottom: 12 }}>Ähli sargytlar ({orders.length})</h3>
                     {ordersLoading ? (
                       <p className="auth-description">Sargytlar ýüklenýär...</p>
