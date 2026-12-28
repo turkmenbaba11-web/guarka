@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// GitHub Pages serves this project under /guarka/.
+// GuArKa uses its custom domain at the site root.
 export default defineConfig({
-  base: '/guarka/',
+  base: '/',
   plugins: [react()],
 })
