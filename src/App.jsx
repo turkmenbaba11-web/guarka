@@ -1271,13 +1271,18 @@ function App() {
   const productSentinelRef = useRef(null)
   useEffect(() => {
     document.documentElement.lang = siteLanguage === 'tk' ? 'tk' : 'ru'
+    if (!isAdminPath) {
+      document.title = siteLanguage === 'tk'
+        ? 'GuArKa — Oýunlar, harytlar we sanly hyzmatlar'
+        : 'GuArKa — маркетплейс цифровых товаров'
+    }
     const root = document.getElementById('root')
     const translate = () => applyLanguageTranslations(root, siteLanguage)
     translate()
     const observer = new MutationObserver(translate)
     observer.observe(root, { childList: true, subtree: true, characterData: true })
     return () => observer.disconnect()
-  }, [siteLanguage])
+  }, [siteLanguage, isAdminPath])
 
   const [category, setCategory] = useState('Ählisi')
   const [selected, setSelected] = useState(null)
@@ -1832,7 +1837,7 @@ function App() {
     return () => {
       robots.content = previousRobots
     }
-  }, [isAdminPath])
+  }, [isAdminPath, siteLanguage])
 
   // Register or sign in with a phone number and password.
   async function handleAuth(event) {
