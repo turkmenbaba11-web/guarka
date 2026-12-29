@@ -589,7 +589,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
                   <span className="support-kicker">Paroly dikeltmek ýüz tutmasy</span>
                   <h3>{activeRecoveryRequest.phone}</h3>
                   <p>{activeRecoveryRequest.message}</p>
-                  <small>Gelen wagty: {new Date(activeRecoveryRequest.created_at).toLocaleString()}</small>
+                  <small>Gelen wagty: {formatAshgabatDateTime(activeRecoveryRequest.created_at)}</small>
                   {activeRecoveryRequest.operator_note && <p className="support-recovery-note">Bellik: {activeRecoveryRequest.operator_note}</p>}
                   <div className="support-operator-actions" style={{ justifyContent: 'flex-start', marginTop: 18 }}>
                     <button type="button" className="secondary-button" disabled={recoverySaving || activeRecoveryRequest.status === 'in_progress'} onClick={() => updateRecoveryRequest('in_progress')}>Işe almak</button>
@@ -654,7 +654,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
                     <div key={message.id} className={'support-message' + (message.sender_id === user.id ? ' mine' : ' theirs')}>
                       <small>{message.sender_id === user.id ? 'Siz' : isOperator ? 'Müşderi' : 'Operator'}</small>
                       <p>{message.body}</p>
-                      <time>{new Date(message.created_at).toLocaleString()}</time>
+                      <time>{formatAshgabatDateTime(message.created_at)}</time>
                     </div>
                   ))}
                 </div>
@@ -972,6 +972,47 @@ function russianUiError(value, fallback = 'Не удалось выполнит�
     return 'Сервер не ответил вовремя. Повторите попытку.'
   }
   return fallback
+}
+
+const GUARKA_TIME_ZONE = 'Asia/Ashgabat'
+
+function formatAshgabatDateTime(value) {
+  if (!value) return '—'
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('ru-RU', {
+    timeZone: GUARKA_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date)
+}
+
+function formatAshgabatDate(value) {
+  if (!value) return '—'
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('ru-RU', {
+    timeZone: GUARKA_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date)
+}
+
+function formatAshgabatTime(value) {
+  if (!value) return '—'
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('ru-RU', {
+    timeZone: GUARKA_TIME_ZONE,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(date)
 }
 
 function translateInitialSupportTopic(topic) {
@@ -2411,7 +2452,7 @@ function App() {
                         <div><small>Synlar</small><strong>{sellerReviews.filter((review) => review.seller_id === sellerProfile.id).length}</strong></div>
                         <div><small>Harytlar</small><strong>{sellerProducts.filter((item) => item.sellerId === sellerProfile.id && item.status === 'active').length}</strong></div>
                       </div>
-                      {sellerProfile.created_at && <p className="auth-description">GuArKa-a goşulan senesi: {new Date(sellerProfile.created_at).toLocaleDateString()}</p>}
+                      {sellerProfile.created_at && <p className="auth-description">GuArKa-a goşulan senesi: {formatAshgabatDate(sellerProfile.created_at)}</p>}
                       <div style={{ textAlign: 'left', marginTop: 18 }}>
                         <h3 style={{ marginBottom: 10 }}>Satyjynyň harytlary</h3>
                         {sellerProducts.filter((item) => item.sellerId === sellerProfile.id && item.status === 'active').length === 0 ? <p className="auth-description">Häzirlikçe işjeň haryt ýok.</p> : (
@@ -2432,7 +2473,7 @@ function App() {
                           <div key={review.id} style={{ padding: 12, marginBottom: 9, borderRadius: 12, background: 'rgba(255,255,255,.045)', border: '1px solid rgba(255,255,255,.08)' }}>
                             <div style={{ color: '#f5c451', fontWeight: 800 }}>{'★'.repeat(Number(review.rating))}{'☆'.repeat(5 - Number(review.rating))} <small style={{ color: 'inherit' }}>{review.rating}/5</small></div>
                             <p style={{ margin: '7px 0', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{review.comment}</p>
-                            <small style={{ opacity: .6 }}>{new Date(review.created_at).toLocaleDateString()}</small>
+                            <small style={{ opacity: .6 }}>{formatAshgabatDate(review.created_at)}</small>
                           </div>
                         ))}
                       </div>
@@ -2477,7 +2518,7 @@ function App() {
                     {chatLoading ? <p className="auth-description">Hatlar ýüklenýär...</p> : chatMessages.length === 0 ? <p className="auth-description">Ilkinji haty siz ýazyň.</p> : chatMessages.map((message) => (
                       <div key={message.id} style={{ alignSelf: message.is_system ? 'center' : message.sender_id === user?.id ? 'flex-end' : 'flex-start', maxWidth: message.is_system ? '96%' : '85%', padding: '9px 12px', borderRadius: 12, background: message.is_system ? 'rgba(255,180,0,.14)' : message.sender_id === user?.id ? 'rgba(40,130,255,.28)' : 'rgba(255,255,255,.1)' }}>
                         {message.is_system && <small style={{ display: 'block', fontWeight: 700, opacity: .8, marginBottom: 4 }}>GuArKa · Ulgam habary</small>}<div style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{message.body}</div>
-                        <small style={{ opacity: .65 }}>{new Date(message.created_at).toLocaleString()}</small>
+                        <small style={{ opacity: .65 }}>{formatAshgabatDateTime(message.created_at)}</small>
                       </div>
                     ))}
                   </div>
@@ -2575,7 +2616,7 @@ function App() {
                   </section>
                   <p className="admin-overview-updated">
                     Статистика обновляется автоматически каждую минуту.
-                    {adminLastUpdated ? ' Последнее обновление: ' + adminLastUpdated.toLocaleTimeString('ru-RU') : ''}
+                    {adminLastUpdated ? ' Последнее обновление: ' + formatAshgabatTime(adminLastUpdated) : ''}
                   </p>
 
                   <section className="admin-users-panel" id="admin-users">
@@ -2641,7 +2682,7 @@ function App() {
                             <strong>{item.displayName || item.username || 'Ulanyjy'}</strong>
                             <small>{item.publicId || 'ID ýok'} · {item.phone || 'Telefon ýok'}</small>
                           </span>
-                          <span className="admin-user-date">{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ''}</span>
+                          <span className="admin-user-date">{item.createdAt ? formatAshgabatDate(item.createdAt) : ''}</span>
                         </button>
                       ))}
                     </div>
@@ -2661,8 +2702,8 @@ function App() {
                           <div><small>Telefon</small><strong>{adminUserDetails.account.phone || '—'}</strong></div>
                           <div><small>E-poçta</small><strong>{adminUserDetails.account.email || 'Ýok'}</strong></div>
                           <div><small>Ulanyjy ady</small><strong>{adminUserDetails.account.username ? '@' + adminUserDetails.account.username : '—'}</strong></div>
-                          <div><small>Hasaba alnan</small><strong>{adminUserDetails.account.createdAt ? new Date(adminUserDetails.account.createdAt).toLocaleString() : '—'}</strong></div>
-                          <div><small>Soňky giriş</small><strong>{adminUserDetails.account.lastSignInAt ? new Date(adminUserDetails.account.lastSignInAt).toLocaleString() : 'Entäk giren däl'}</strong></div>
+                          <div><small>Hasaba alnan</small><strong>{adminUserDetails.account.createdAt ? formatAshgabatDateTime(adminUserDetails.account.createdAt) : '—'}</strong></div>
+                          <div><small>Soňky giriş</small><strong>{adminUserDetails.account.lastSignInAt ? formatAshgabatDateTime(adminUserDetails.account.lastSignInAt) : 'Entäk giren däl'}</strong></div>
                           <div><small>Telefon tassyklanan</small><strong>{adminUserDetails.account.phoneConfirmedAt ? 'Hawa' : 'Ýok'}</strong></div>
                           <div><small>Hasap görnüşi</small><strong>{adminUserDetails.account.role === 'admin' ? 'Administrator' : adminUserDetails.account.role === 'support_operator' ? 'Operator' : 'Adaty ulanyjy'}</strong></div>
                           <div><small>Auth ID</small><strong className="admin-uuid">{adminUserDetails.account.id}</strong></div>
@@ -2702,7 +2743,7 @@ function App() {
                           {adminUserDetails.balanceTransactions?.length ? adminUserDetails.balanceTransactions.map((transaction) => (
                             <div className="wallet-history-row admin-wallet-history-row" key={transaction.id}>
                               <span><b>+{Number(transaction.amount).toFixed(2)} TMT</b><small>{transaction.description}</small><small className="admin-uuid">Admin ID: {transaction.created_by}</small></span>
-                              <time>{new Date(transaction.created_at).toLocaleString()}</time>
+                              <time>{formatAshgabatDateTime(transaction.created_at)}</time>
                             </div>
                           )) : <p className="admin-empty-note">Entäk balans doldurylmady.</p>}
                         </div>
@@ -2732,7 +2773,7 @@ function App() {
                         <p className="admin-user-bio">Howpsuzlyk üçin parol hiç ýerde görkezilmeýär.</p>
                       </div>
                     )}
-                    {adminLastUpdated && <p className="admin-stats-footnote">Täzelenen wagty: {adminLastUpdated.toLocaleTimeString()}</p>}
+                    {adminLastUpdated && <p className="admin-stats-footnote">Täzelenen wagty: {formatAshgabatTime(adminLastUpdated)}</p>}
                   </section>
 
                   <div className="my-products admin-moderation-section" id="admin-moderation" style={{ marginTop: 22, textAlign: 'left' }}>
@@ -2803,7 +2844,7 @@ function App() {
                         </div>
                         <p>{dispute.details}</p>
                         <div className="admin-dispute-meta">
-                          <span>Создан: {new Date(dispute.created_at).toLocaleString('ru-RU')}</span>
+                          <span>Создан: {formatAshgabatDateTime(dispute.created_at)}</span>
                           <span>ID заказа: {dispute.order_id}</span>
                         </div>
                         <label className="auth-field">Заметка администратора
@@ -3021,7 +3062,7 @@ function App() {
                         {balanceTransactions.slice(0, 5).map((transaction) => (
                           <div className="wallet-history-row" key={transaction.id}>
                             <span><b>+{Number(transaction.amount).toFixed(2)} TMT</b><small>{transaction.description}</small></span>
-                            <time>{new Date(transaction.created_at).toLocaleDateString()}</time>
+                            <time>{formatAshgabatDate(transaction.created_at)}</time>
                           </div>
                         ))}
                       </div>
@@ -3103,7 +3144,7 @@ function App() {
                         {order.status === 'rejected' && <small className="order-settlement-note refunded">✓ Töleg balansyňyza yzyna gaýtaryldy.</small>}
                         {order.status === 'completed' && <small className="order-settlement-note paid">✓ Töleg satyja geçirildi.</small>}
                         {unreadForOrder(order.id) > 0 && <span style={{ display: 'inline-block', marginTop: 6, padding: '3px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadForOrder(order.id)} okalmadyk habar</span>}
-                        {order.status === 'awaiting_confirmation' && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.1)' }}><strong>Barlaň we 3 sagadyň dowamynda jogap beriň.</strong><p style={{ margin: '5px 0', fontSize: 13 }}>Haryt dogry bolsa tassyklaň. Mesele bar bolsa jedel açyň we goldaw gullugyna ýüz tutuň.</p>{order.confirmation_deadline && <small style={{ display: 'block', opacity: .75, marginBottom: 8 }}>Jogap möhleti: {new Date(order.confirmation_deadline).toLocaleString()}</small>}<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" className="primary-button" onClick={() => updateOrderStatus(order, 'completed')}>✓ Sargydy tassykla</button><button type="button" className="secondary-button" onClick={() => openSupport(order, 'buyer')}>🎧 Goldaw bilen habarlaş</button></div></div>}
+                        {order.status === 'awaiting_confirmation' && <div style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'rgba(255,180,0,.1)' }}><strong>Barlaň we 3 sagadyň dowamynda jogap beriň.</strong><p style={{ margin: '5px 0', fontSize: 13 }}>Haryt dogry bolsa tassyklaň. Mesele bar bolsa jedel açyň we goldaw gullugyna ýüz tutuň.</p>{order.confirmation_deadline && <small style={{ display: 'block', opacity: .75, marginBottom: 8 }}>Jogap möhleti: {formatAshgabatDateTime(order.confirmation_deadline)}</small>}<div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><button type="button" className="primary-button" onClick={() => updateOrderStatus(order, 'completed')}>✓ Sargydy tassykla</button><button type="button" className="secondary-button" onClick={() => openSupport(order, 'buyer')}>🎧 Goldaw bilen habarlaş</button></div></div>}
                         {order.status === 'completed' && (
                           sellerReviews.some((review) => review.order_id === order.id) ? (
                             <div style={{ marginTop: 9, padding: 10, borderRadius: 10, background: 'rgba(40,190,120,.09)' }}><strong style={{ color: '#f5c451' }}>★ {sellerReviews.find((review) => review.order_id === order.id).rating}/5</strong><p style={{ margin: '4px 0 0', fontSize: 13 }}>Siz bu satyja baha berdiňiz.</p></div>
