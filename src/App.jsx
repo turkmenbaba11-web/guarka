@@ -903,6 +903,14 @@ function applyLanguageTranslations(root, language) {
    if (!value) return value;
    const normalized = normalize(value);
    if (normalizedDictionary[normalized]) return normalizedDictionary[normalized];
+   if (language !== 'ru') {
+     let translated = value
+     const prefix = Object.entries(TM_TRANSLATIONS).find(([source]) => source.endsWith(' ') && translated.startsWith(source))
+     if (prefix) translated = prefix[1] + translated.slice(prefix[0].length)
+     const suffix = Object.entries(TM_TRANSLATIONS).find(([source]) => source.startsWith(' ') && translated.endsWith(source))
+     if (suffix) translated = translated.slice(0, -suffix[0].length) + suffix[1]
+     if (translated !== value) return translated
+   }
    if (language === 'ru' && attr === 'aria-label' && normalized.endsWith(' harytlaryny görmek')) {
      return normalized.replace(/ harytlaryny görmek$/, ' — посмотреть товары');
    }
@@ -1615,7 +1623,9 @@ function App() {
 
   useEffect(() => {
     if (!isAdminPath) return
-    document.title = 'Закрытая панель управления | GuArKa'
+    document.title = siteLanguage === 'tk'
+      ? 'Ýapyk dolandyryş paneli | GuArKa'
+      : 'Закрытая панель управления | GuArKa'
     let robots = document.querySelector('meta[name="robots"]')
     if (!robots) {
       robots = document.createElement('meta')
