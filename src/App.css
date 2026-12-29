@@ -2559,7 +2559,10 @@
   border-radius:8px;
   background:transparent;
   color:#91a7c7;
-  font:700 10px/1.1 inherit;
+  font-family:inherit;
+  font-size:10px;
+  font-weight:700;
+  line-height:1.1;
   white-space:nowrap;
   cursor:pointer;
   transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
