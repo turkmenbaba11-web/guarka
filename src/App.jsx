@@ -910,7 +910,11 @@ function applyLanguageTranslations(root, language) {
  };
  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
  const nodes = [];
- while (walker.nextNode()) nodes.push(walker.currentNode);
+ while (walker.nextNode()) {
+   if (!walker.currentNode.parentElement?.closest('[data-no-translate]')) {
+     nodes.push(walker.currentNode)
+   }
+ }
  nodes.forEach((node) => {
    const raw = node.nodeValue;
    const leading = raw.match(/^\s*/)?.[0] || '';
@@ -920,6 +924,7 @@ function applyLanguageTranslations(root, language) {
    if (translated && translated !== core) node.nodeValue = leading + translated + trailing;
  });
  root.querySelectorAll?.('[placeholder],[aria-label],[title]').forEach((el) => {
+   if (el.closest('[data-no-translate]')) return
    ['placeholder', 'aria-label', 'title'].forEach((attr) => {
      const value = el.getAttribute(attr);
      const translated = translateValue(value, attr);
@@ -1026,7 +1031,22 @@ function translateInitialSupportTopic(topic) {
 }
 
 function App() {
-  const [siteLanguage] = useState('ru')
+  const [siteLanguage, setSiteLanguage] = useState(() => {
+    try {
+      return window.localStorage.getItem('guarka-language') === 'ru' ? 'ru' : 'tk'
+    } catch {
+      return 'tk'
+    }
+  })
+  const chooseSiteLanguage = (nextLanguage) => {
+    if (nextLanguage !== 'tk' && nextLanguage !== 'ru') return
+    setSiteLanguage(nextLanguage)
+    try {
+      window.localStorage.setItem('guarka-language', nextLanguage)
+    } catch {
+      // The language still changes for this session when storage is unavailable.
+    }
+  }
   const [visitorKey] = useState(() => (
     window.crypto?.randomUUID
       ? window.crypto.randomUUID()
@@ -1039,7 +1059,7 @@ function App() {
   const [visibleProductCount, setVisibleProductCount] = useState(12)
   const productSentinelRef = useRef(null)
   useEffect(() => {
-    document.documentElement.lang = 'ru'
+    document.documentElement.lang = siteLanguage === 'tk' ? 'tk' : 'ru'
     const root = document.getElementById('root')
     const translate = () => applyLanguageTranslations(root, siteLanguage)
     translate()
@@ -2111,7 +2131,29 @@ function App() {
             <img className="brand-lockup-icon" src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" />
             <div className="brand-lockup-copy">
               <a className="logo" href="#">GuAr<span>Ka</span></a>
-              <small>Игры · Товары · Цифровые услуги</small>
+              <small>Oýunlar · Harytlar · Sanly hyzmatlar</small>
+              <div className="language-switch" role="group" aria-label="Dil saýla" data-no-translate="true">
+                <button
+                  type="button"
+                  className={siteLanguage === 'tk' ? 'is-active' : ''}
+                  aria-pressed={siteLanguage === 'tk'}
+                  onClick={() => chooseSiteLanguage('tk')}
+                  title="Türkmen dili"
+                >
+                  <span className="language-code">TM</span>
+                  <span>Türkmençe</span>
+                </button>
+                <button
+                  type="button"
+                  className={siteLanguage === 'ru' ? 'is-active' : ''}
+                  aria-pressed={siteLanguage === 'ru'}
+                  onClick={() => chooseSiteLanguage('ru')}
+                  title="Русский язык"
+                >
+                  <span className="language-code">RU</span>
+                  <span>Русский</span>
+                </button>
+              </div>
             </div>
           </div>
 
