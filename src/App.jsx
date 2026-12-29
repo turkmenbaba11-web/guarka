@@ -1087,9 +1087,13 @@ const TM_TRANSLATIONS = Object.fromEntries([
   ...Object.entries(RU_TRANSLATIONS).map(([turkmen, russian]) => [russian, turkmen]),
   ...Object.entries(TM_EXTRA_TRANSLATIONS),
 ]);
+const RU_ALL_TRANSLATIONS = {
+  ...RU_TRANSLATIONS,
+  ...Object.fromEntries(Object.entries(TM_EXTRA_TRANSLATIONS).map(([russian, turkmen]) => [turkmen, russian])),
+};
 function applyLanguageTranslations(root, language) {
  if (!root) return;
- const dictionary = language === 'ru' ? RU_TRANSLATIONS : TM_TRANSLATIONS;
+ const dictionary = language === 'ru' ? RU_ALL_TRANSLATIONS : TM_TRANSLATIONS;
  const normalizedDictionary = Object.fromEntries(
    Object.entries(dictionary).map(([source, target]) => [source.replace(/\s+/g, ' ').trim(), target])
  );
@@ -1098,11 +1102,12 @@ function applyLanguageTranslations(root, language) {
    if (!value) return value;
    const normalized = normalize(value);
    if (normalizedDictionary[normalized]) return normalizedDictionary[normalized];
-   if (language !== 'ru') {
+   {
      let translated = value
-     const prefix = Object.entries(TM_TRANSLATIONS).find(([source]) => source.endsWith(' ') && translated.startsWith(source))
+     const directionalDictionary = language === 'ru' ? RU_ALL_TRANSLATIONS : TM_TRANSLATIONS
+     const prefix = Object.entries(directionalDictionary).find(([source]) => source.endsWith(' ') && translated.startsWith(source))
      if (prefix) translated = prefix[1] + translated.slice(prefix[0].length)
-     const suffix = Object.entries(TM_TRANSLATIONS).find(([source]) => source.startsWith(' ') && translated.endsWith(source))
+     const suffix = Object.entries(directionalDictionary).find(([source]) => source.startsWith(' ') && translated.endsWith(source))
      if (suffix) translated = translated.slice(0, -suffix[0].length) + suffix[1]
      if (translated !== value) return translated
    }
