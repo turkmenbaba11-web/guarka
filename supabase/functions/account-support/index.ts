@@ -335,6 +335,7 @@ Deno.serve(async (req: Request) => {
     const now = new Date().toISOString();
     const visitPayload: Record<string, unknown> = {
       visitor_key: visitorKey,
+      visit_date: todayAshgabat(),
       last_seen_at: now,
     };
     const presencePayload: Record<string, unknown> = {
