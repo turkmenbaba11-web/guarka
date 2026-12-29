@@ -1287,7 +1287,7 @@ function App() {
     const observer = new MutationObserver(translate)
     observer.observe(root, { childList: true, subtree: true, characterData: true })
     return () => observer.disconnect()
-  }, [siteLanguage, isAdminPath])
+  }, [siteLanguage])
 
   const [category, setCategory] = useState('Ählisi')
   const [selected, setSelected] = useState(null)
