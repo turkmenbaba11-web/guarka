@@ -1100,6 +1100,66 @@ const TM_TRANSLATIONS = Object.fromEntries([
 const RU_ALL_TRANSLATIONS = {
   ...RU_TRANSLATIONS,
   ...Object.fromEntries(Object.entries(TM_EXTRA_TRANSLATIONS).map(([russian, turkmen]) => [turkmen, russian])),
+  "Для продавцов": "Satyjylar üçin",
+  "Продавайте цифровые товары на GuArKa": "Sanly harytlaryňyzy GuArKa-da satyň",
+  "Размещайте игровые аккаунты, цифровые подарки и другие разрешённые цифровые товары. Управляйте заказами и общением с покупателями в одном месте.": "Oýun hasaplaryny, sanly sowgatlary we beýleki rugsat edilen sanly harytlary ýerleşdiriň. Sargytlary we alyjylar bilen aragatnaşygy bir ýerde dolandyryň.",
+  "Начать продавать": "Satyjy bolmagy başla",
+  "Вопросы и ответы": "Sorag-jogap",
+  "Простой старт": "Çalt başlangyç",
+  "Войдите в аккаунт и разместите первый цифровой товар.": "Hasaba giriň we ilkinji sanly harydyňyzy ýerleşdiriň.",
+  "Управление заказами": "Sargytlaryň dolandyrylyşy",
+  "Следите за статусами заказов и перепиской с покупателем в одном месте.": "Sargytlaryň ýagdaýyny we alyjy bilen ýazışmalary bir ýerde görüň.",
+  "Репутация и отзывы": "Abraý we teswirler",
+  "Обеспечивайте качественный сервис и завоёвывайте доверие покупателей.": "Hil hyzmaty görkeziň we müşderileriň ynamyny gazanyň.",
+  "Поддержка GuArKa": "GuArKa goldawy",
+  "При вопросе или споре обратитесь в службу поддержки.": "Sorag ýa-da jedel ýüze çyksa, goldaw toparyna ýüz tutuň.",
+  "3 простых шага": "3 sany ýönekeý ädim",
+  "Как начать продавать?": "Satyşa nädip başlamaly?",
+  "Войдите в аккаунт": "Hasaba giriň",
+  "Войдите в аккаунт GuArKa или создайте новый.": "GuArKa hasabyňyza giriň ýa-da täze hasap dörediň.",
+  "Разместите товар": "Harydy ýerleşdiriň",
+  "Выберите категорию, добавьте изображение, описание и цену.": "Dogry kategoriýany saýlaň, surat, düşündiriş we bahany goşuň.",
+  "Выполняйте заказы": "Sargytlary ýerine ýetiriň",
+  "После проверки объявления отвечайте на заказы покупателей.": "Bildiriş barlagdan geçenden soň alyjylaryň sargytlaryna jogap beriň.",
+  "ЧАСТО ЗАДАВАЕМЫЕ ВОПРОСЫ": "KÖP SORALÝAN SORAGLAR",
+  "Вопросы и ответы для продавцов": "Satyjylar üçin sorag-jogap",
+  "Нужна ли проверка для размещения товара?": "Haryt ýerleşdirmek üçin tassyklama gerekmi?",
+  "Сначала войдите в аккаунт GuArKa. Размещённые объявления могут проходить модерацию на соответствие правилам. При необходимости администрация может запросить дополнительные сведения.": "Ilki GuArKa hasabyňyza giriň. Ýerleşdirilen bildirişler düzgünlere laýyklygy boýunça moderasiýa barlagyndan geçirilip bilner. Zerur bolan ýagdaýynda administrasiýa goşmaça maglumat sorap biler.",
+  "Как начать продавать?": "Satyjy hökmünde nädip başlamaly?",
+  "После входа откройте раздел «Стать продавцом». Укажите название товара, категорию, цену, изображение и полное описание. Проверьте данные и отправьте объявление.": "Hasaba gireniňizden soň «Satyjy bol» bölümine geçiň. Harydyň adyny, kategoriýasyny, bahasyny, suratyny we doly düşündirişini giriziň. Maglumatlary barlap, bildirişi iberiň.",
+  "Какие товары можно размещать?": "Haýsy harytlary ýerleşdirip bolýar?",
+  "Размещайте только цифровые товары, которые вы имеете право продавать. Украденные или взломанные аккаунты, вредоносные файлы, мошеннические предложения и запрещённые товары не допускаются.": "Diňe özüňiziň kanuny esasda satmaga hukugyňyz bolan sanly harytlary ýerleşdiriň. Ogurlanan ýa-da döwülen hasaplar, zyýanly faýllar, galp teklipler we gadagan edilen önümler kabul edilmeýär.",
+  "Какую комиссию берёт GuArKa?": "GuArKa-nyň komissiýasy näçe?",
+  "Точные условия комиссии зависят от правил, применимых к операции. Неподтверждённый процент не обещается. Перед продажей проверьте условия в аккаунте или уточните их у оператора.": "Komissiýanyň anyk şertleri amal üçin ulanylýan düzgünlere baglydyr. Tassyklanmadyk göterim wada berilmeýär. Satuw başlamazdan öň öz hasabyňyzda görkezilen şertleri barlaň ýa-da operatordan anyklaň.",
+  "Где отображаются деньги от продаж?": "Satuwdan gelen serişdeler nirede görkezilýär?",
+  "После завершения операции по заказу соответствующая информация отображается в личном кабинете и истории операций. Автоматический банковский вывод на внешний счёт не обещается; доступный порядок уточняйте у оператора.": "Sargyt boýunça amal tamamlanandan soň, degişli maglumatlar şahsy kabinetiňizde we amallar taryhynda görkezilýär. Daşarky hasaba pul çykarmak awtomatiki bank tölegi hökmünde wada berilmeýär; elýeterli tertibi operator bilen anyklaň.",
+  "Что делать при споре с покупателем?": "Alyjy bilen düşünişmezlik ýüze çyksa näme etmeli?",
+  "Сохраняйте всю информацию по заказу в GuArKa и обратитесь в поддержку. Оператор изучит переписку и доказательства и поможет разрешить спор.": "Sargyt bilen bagly ähli maglumatlary GuArKa-da saklaň we goldaw bölümine ýüz tutuň. Operator ýazışmalary we subutnamalary gözden geçirip, jedeliň çözülmegine kömek eder.",
+  "ПРАВИЛА": "DÜZGÜNLER",
+  "Ответственность продавца": "Satyjynyň jogapkärçiligi",
+  "Размещайте товар в правильной категории и указывайте полное описание.": "Harydy dogry kategoriýada ýerleşdiriň we beýanyny doly ýazyň.",
+  "Не скрывайте цену, регион, срок действия и условия передачи товара.": "Bahany, sebitini, möhletini we eltip beriş şertlerini gizlemäň.",
+  "Вежливо отвечайте покупателям и выполняйте заказы своевременно.": "Alyjylara sypaýy jogap beriň we sargytlary wagtynda ýerine ýetiriň.",
+  "Не используйте личные данные и аккаунты других людей без разрешения.": "Başga adamlaryň şahsy maglumatlaryny ýa-da hasaplaryny rugsatsyz ulanmaň.",
+  "Сохраняйте переписку и доказательства по заказу в GuArKa.": "Sargyt boýunça gepleşikleri we subutnamalary GuArKa-da saklaň.",
+  "ЗАПРЕЩЕНО": "GADAGAN EDILÝÄR",
+  "Запрещённые товары": "Ýerleşdirmek bolmaýan harytlar",
+  "Украденные, взломанные или полученные без разрешения аккаунты.": "Ogurlanan, döwülen ýa-da rugsatsyz ele geçirilen hasaplar.",
+  "Поддельные услуги, мошеннические предложения и товары с недостоверным описанием.": "Galp hyzmatlar, aldawly teklipler we nädogry suratlandyrylan harytlar.",
+  "Вирусы, вредоносное программное обеспечение и данные, полученные без разрешения.": "Wiruslar, zyýanly programma üpjünçiligi we rugsatsyz maglumatlar.",
+  "Товары, запрещённые законом или правилами сервиса.": "Kanun ýa-da hyzmat düzgünleri bilen gadagan edilen önümler.",
+  "ЗАКАЗЫ И СПОРЫ": "SARGYTLAR WE JEDel",
+  "Возвраты и споры": "Gaýtarymlar we jedeller",
+  "Если товар не передан или существенно не соответствует описанию, покупатель может обратиться в поддержку.": "Haryt berilmese ýa-da beýana düýpli laýyk gelmese, alyjy goldawa ýüz tutup biler.",
+  "Для решения вопроса изучаются данные заказа, переписка и соответствующие доказательства.": "Meseläni çözmek üçin sargyt maglumatlary, ýazışmalar we degişli subutnamalar öwrenilýär.",
+  "Решение о полном или частичном возврате оператор принимает после рассмотрения ситуации.": "Gaýtarym ýa-da bölekleýin gaýtarym boýunça çözgüdi ýagdaýy öwrenenden soň operator kabul edýär.",
+  "Платформа не может подтвердить внутреннюю операцию по платежам, проведённым вне GuArKa.": "GuArKa-dan daşarda geçirilen tölegler boýunça platforma içerki amaly tassyklaýp bilmeýär.",
+  "Начните продавать на GuArKa": "GuArKa-da satyşa başlaň",
+  "Разместите первое объявление и предложите покупателям свои цифровые товары.": "Ilkinji bildirişiňizi ýerleşdiriň we sanly harytlaryňyzy alyjylara hödürläň.",
+  "Разместить товар": "Haryt ýerleşdirmek",
+  "Стать продавцом": "Satyjy bol",
+  "Возвраты": "Gaýtarymlar",
+  "Правила": "Düzgünler",
 };
 function applyLanguageTranslations(root, language) {
  if (!root) return;
@@ -3568,6 +3628,170 @@ function App() {
           </div>
         )}
 
+        {/* Seller information hub: onboarding, FAQ and marketplace policies */}
+        <section className="seller-hub-section" id="seller">
+          <div className="seller-hub-hero">
+            <div className="seller-hub-copy">
+              <span className="seller-hub-eyebrow">GUARKA · Satyjylar üçin</span>
+              <h2>Sanly harytlaryňyzy GuArKa-da satyň</h2>
+              <p>Oýun hasaplaryny, sanly sowgatlary we beýleki rugsat edilen sanly harytlary ýerleşdiriň. Sargytlary we alyjylar bilen aragatnaşygy bir ýerde dolandyryň.</p>
+              <div className="seller-hub-actions">
+                <button type="button" className="primary-button" onClick={() => setAuthMode(user ? 'seller' : 'login')}>
+                  Satyjy bolmagy başla <span aria-hidden="true">→</span>
+                </button>
+                <a className="seller-hub-text-link" href="#seller-faq">Sorag-jogap</a>
+              </div>
+            </div>
+            <div className="seller-hub-visual" aria-hidden="true">
+              <div className="seller-hub-visual-orbit seller-hub-orbit-one" />
+              <div className="seller-hub-visual-orbit seller-hub-orbit-two" />
+              <div className="seller-hub-visual-core">🛍️</div>
+              <span className="seller-hub-float seller-hub-float-one">🎮</span>
+              <span className="seller-hub-float seller-hub-float-two">⚡</span>
+              <span className="seller-hub-float seller-hub-float-three">💎</span>
+            </div>
+          </div>
+
+          <div className="seller-hub-benefits">
+            <article className="seller-hub-benefit">
+              <span>🚀</span>
+              <h3>Çalt başlangyç</h3>
+              <p>Hasaba giriň we ilkinji sanly harydyňyzy ýerleşdiriň.</p>
+            </article>
+            <article className="seller-hub-benefit">
+              <span>📦</span>
+              <h3>Sargytlaryň dolandyrylyşy</h3>
+              <p>Sargytlaryň ýagdaýyny we alyjy bilen ýazışmalary bir ýerde görüň.</p>
+            </article>
+            <article className="seller-hub-benefit">
+              <span>⭐</span>
+              <h3>Abraý we teswirler</h3>
+              <p>Hil hyzmaty görkeziň we müşderileriň ynamyny gazanyň.</p>
+            </article>
+            <article className="seller-hub-benefit">
+              <span>🎧</span>
+              <h3>GuArKa goldawy</h3>
+              <p>Sorag ýa-da jedel ýüze çyksa, goldaw toparyna ýüz tutuň.</p>
+            </article>
+          </div>
+
+          <div className="seller-hub-steps">
+            <div className="seller-hub-section-title">
+              <span className="seller-hub-eyebrow">3 sany ýönekeý ädim</span>
+              <h2>Satyşa nädip başlamaly?</h2>
+            </div>
+            <div className="seller-step-grid">
+              <article className="seller-step-card">
+                <span className="seller-step-number">01</span>
+                <h3>Hasaba giriň</h3>
+                <p>GuArKa hasabyňyza giriň ýa-da täze hasap dörediň.</p>
+              </article>
+              <article className="seller-step-card">
+                <span className="seller-step-number">02</span>
+                <h3>Harydy ýerleşdiriň</h3>
+                <p>Dogry kategoriýany saýlaň, surat, düşündiriş we bahany goşuň.</p>
+              </article>
+              <article className="seller-step-card">
+                <span className="seller-step-number">03</span>
+                <h3>Sargytlary ýerine ýetiriň</h3>
+                <p>Bildiriş barlagdan geçenden soň alyjylaryň sargytlaryna jogap beriň.</p>
+              </article>
+            </div>
+          </div>
+
+          <div className="seller-faq-section" id="seller-faq">
+            <div className="seller-hub-section-title">
+              <span className="seller-hub-eyebrow">KÖP SORALÝAN SORAGLAR</span>
+              <h2>Satyjylar üçin sorag-jogap</h2>
+            </div>
+            <div className="seller-faq-list">
+              <details className="seller-faq-item">
+                <summary>Haryt ýerleşdirmek üçin tassyklama gerekmi?</summary>
+                <p>Ilki GuArKa hasabyňyza giriň. Ýerleşdirilen bildirişler düzgünlere laýyklygy boýunça moderasiýa barlagyndan geçirilip bilner. Zerur bolan ýagdaýynda administrasiýa goşmaça maglumat sorap biler.</p>
+              </details>
+              <details className="seller-faq-item">
+                <summary>Satyjy hökmünde nädip başlamaly?</summary>
+                <p>Hasaba gireniňizden soň «Satyjy bol» bölümine geçiň. Harydyň adyny, kategoriýasyny, bahasyny, suratyny we doly düşündirişini giriziň. Maglumatlary barlap, bildirişi iberiň.</p>
+              </details>
+              <details className="seller-faq-item">
+                <summary>Haýsy harytlary ýerleşdirip bolýar?</summary>
+                <p>Diňe özüňiziň kanuny esasda satmaga hukugyňyz bolan sanly harytlary ýerleşdiriň. Ogurlanan ýa-da döwülen hasaplar, zyýanly faýllar, galp teklipler we gadagan edilen önümler kabul edilmeýär.</p>
+              </details>
+              <details className="seller-faq-item">
+                <summary>GuArKa-nyň komissiýasy näçe?</summary>
+                <p>Komissiýanyň anyk şertleri amal üçin ulanylýan düzgünlere baglydyr. Tassyklanmadyk göterim wada berilmeýär. Satuw başlamazdan öň öz hasabyňyzda görkezilen şertleri barlaň ýa-da operatordan anyklaň.</p>
+              </details>
+              <details className="seller-faq-item">
+                <summary>Satuwdan gelen serişdeler nirede görkezilýär?</summary>
+                <p>Sargyt boýunça amal tamamlanandan soň, degişli maglumatlar şahsy kabinetiňizde we amallar taryhynda görkezilýär. Daşarky hasaba pul çykarmak awtomatiki bank tölegi hökmünde wada berilmeýär; elýeterli tertibi operator bilen anyklaň.</p>
+              </details>
+              <details className="seller-faq-item">
+                <summary>Alyjy bilen düşünişmezlik ýüze çyksa näme etmeli?</summary>
+                <p>Sargyt bilen bagly ähli maglumatlary GuArKa-da saklaň we goldaw bölümine ýüz tutuň. Operator ýazışmalary we subutnamalary gözden geçirip, jedeliň çözülmegine kömek eder.</p>
+              </details>
+            </div>
+          </div>
+
+          <div className="seller-policy-grid" id="seller-rules">
+            <article className="seller-policy-card">
+              <div className="seller-policy-heading">
+                <span aria-hidden="true">📋</span>
+                <div>
+                  <span className="seller-hub-eyebrow">DÜZGÜNLER</span>
+                  <h2>Satyjynyň jogapkärçiligi</h2>
+                </div>
+              </div>
+              <ul>
+                <li>Harydy dogry kategoriýada ýerleşdiriň we beýanyny doly ýazyň.</li>
+                <li>Bahany, sebitini, möhletini we eltip beriş şertlerini gizlemäň.</li>
+                <li>Alyjylara sypaýy jogap beriň we sargytlary wagtynda ýerine ýetiriň.</li>
+                <li>Başga adamlaryň şahsy maglumatlaryny ýa-da hasaplaryny rugsatsyz ulanmaň.</li>
+                <li>Sargyt boýunça gepleşikleri we subutnamalary GuArKa-da saklaň.</li>
+              </ul>
+            </article>
+            <article className="seller-policy-card seller-policy-card-warning">
+              <div className="seller-policy-heading">
+                <span aria-hidden="true">🚫</span>
+                <div>
+                  <span className="seller-hub-eyebrow">GADAGAN EDILÝÄR</span>
+                  <h2>Ýerleşdirmek bolmaýan harytlar</h2>
+                </div>
+              </div>
+              <ul>
+                <li>Ogurlanan, döwülen ýa-da rugsatsyz ele geçirilen hasaplar.</li>
+                <li>Galp hyzmatlar, aldawly teklipler we nädogry suratlandyrylan harytlar.</li>
+                <li>Wiruslar, zyýanly programma üpjünçiligi we rugsatsyz maglumatlar.</li>
+                <li>Kanun ýa-da hyzmat düzgünleri bilen gadagan edilen önümler.</li>
+              </ul>
+            </article>
+            <article className="seller-policy-card seller-policy-card-refund" id="refunds">
+              <div className="seller-policy-heading">
+                <span aria-hidden="true">↩️</span>
+                <div>
+                  <span className="seller-hub-eyebrow">SARGYTLAR WE JEDel</span>
+                  <h2>Gaýtarymlar we jedeller</h2>
+                </div>
+              </div>
+              <ul>
+                <li>Haryt berilmese ýa-da beýana düýpli laýyk gelmese, alyjy goldawa ýüz tutup biler.</li>
+                <li>Meseläni çözmek üçin sargyt maglumatlary, ýazışmalar we degişli subutnamalar öwrenilýär.</li>
+                <li>Gaýtarym ýa-da bölekleýin gaýtarym boýunça çözgüdi ýagdaýy öwrenenden soň operator kabul edýär.</li>
+                <li>GuArKa-dan daşarda geçirilen tölegler boýunça platforma içerki amaly tassyklaýp bilmeýär.</li>
+              </ul>
+            </article>
+          </div>
+
+          <div className="seller-hub-bottom-cta">
+            <div>
+              <h2>GuArKa-da satyşa başlaň</h2>
+              <p>Ilkinji bildirişiňizi ýerleşdiriň we sanly harytlaryňyzy alyjylara hödürläň.</p>
+            </div>
+            <button type="button" className="primary-button" onClick={() => setAuthMode(user ? 'seller' : 'login')}>
+              Haryt ýerleşdirmek <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </section>
+
         {/* Bottom banner */}
         <section className="bottom-banner" id="about">
           <div>
@@ -3655,7 +3879,12 @@ function App() {
         </a>
 
         <p>© 2026 GuArKa. Ähli hukuklar goralan.</p>
-        <a href="./rules.html" style={{ color: 'inherit', opacity: 0.8, textDecoration: 'underline', marginTop: 8, display: 'inline-block' }}>Правила GuArKa</a>
+        <div className="footer-resource-links">
+          <a href="#seller">Satyjy bol</a>
+          <a href="#seller-faq">Sorag-jogap</a>
+          <a href="#seller-rules">Satyjy düzgünleri</a>
+          <a href="#refunds">Gaýtarymlar</a>
+        </div>
       </footer>
     </div>
   )
