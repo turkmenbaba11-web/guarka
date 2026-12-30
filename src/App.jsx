@@ -1954,13 +1954,13 @@ function App() {
     && window.location.hostname === 'turkmenbaba11-web.github.io'
   const publicHomePath = isGitHubPagesHost ? '/guarka/' : '/'
   const isAdminPath = typeof window !== 'undefined' && (
-    window.location.pathname.replace(/\\/+$/, '') === '/moytra1998'
+    window.location.pathname.replace(/\/+$/, '') === '/moytra1998'
     || (isGitHubPagesHost
-      && window.location.pathname.replace(/\\/+$/, '') === '/guarka'
+      && window.location.pathname.replace(/\/+$/, '') === '/guarka'
       && window.location.hash === '#/moytra1998')
   )
   const appRoutePrefix = isGitHubPagesHost ? '/guarka' : ''
-  const rawAppPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\\/+$/, '') || '/' : '/'
+  const rawAppPath = typeof window !== 'undefined' ? window.location.pathname.replace(/\/+$/, '') || '/' : '/'
   const appPath = appRoutePrefix && rawAppPath.startsWith(appRoutePrefix)
     ? rawAppPath.slice(appRoutePrefix.length) || '/'
     : rawAppPath
