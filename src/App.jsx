@@ -1680,6 +1680,10 @@ function App() {
   const [ordersLoading, setOrdersLoading] = useState(false)
   const [orderMessage, setOrderMessage] = useState('')
   const [insufficientBalance, setInsufficientBalance] = useState(false)
+  const [purchaseLoading, setPurchaseLoading] = useState(false)
+  const [purchaseSuccessOpen, setPurchaseSuccessOpen] = useState(false)
+  const [purchaseSuccessProduct, setPurchaseSuccessProduct] = useState('')
+  const [scrollToMyOrders, setScrollToMyOrders] = useState(false)
   const [activeChatOrder, setActiveChatOrder] = useState(null)
   const [chatMessages, setChatMessages] = useState([])
   const [chatDraft, setChatDraft] = useState('')
@@ -2070,6 +2074,18 @@ function App() {
     setSupportInitialTopic(translateInitialSupportTopic(initialTopic))
     setSupportOpen(true)
   }
+
+  useEffect(() => {
+    if (authMode !== 'account' || !scrollToMyOrders) return
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById('my-orders-section')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      })
+      setScrollToMyOrders(false)
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [authMode, scrollToMyOrders])
 
   useEffect(() => {
     loadProducts()
@@ -2609,36 +2625,44 @@ function App() {
       setAuthMode('login')
       return
     }
-    if (!product?.id) return
+    if (!product?.id || purchaseLoading) return
     setOrderMessage('')
     setInsufficientBalance(false)
+    setPurchaseLoading(true)
 
-    const { error } = await supabase
-      .from('orders')
-      .insert({ product_id: product.id })
+    try {
+      const { error } = await supabase
+        .from('orders')
+        .insert({ product_id: product.id })
 
-    if (error) {
-      console.error('GuArKa order create error:', error)
-      const errorText = [error.message, error.details, error.hint].filter(Boolean).join(' ').toLowerCase()
-      const isLowBalance = error.code === 'P0001'
-        && (errorText.includes('insufficient_balance') || errorText.includes('ýeterlik balans'))
-      if (isLowBalance) {
-        setInsufficientBalance(true)
-        setOrderMessage('Ýeterlik balans ýok. Bu harydy satyn almak üçin balansyňyzy dolduryň.')
-      } else {
-        setOrderMessage(error.message === 'This product is not available for purchase'
-          ? 'Bu haryt indi elýeterli däl.'
-          : error.message === 'You cannot buy your own product'
-            ? 'Öz harydyňyzy satyn alyp bilmersiňiz.'
-            : 'Не удалось создать заказ: ' + russianUiError(error, 'Проверьте баланс и попробуйте ещё раз.'))
+      if (error) {
+        console.error('GuArKa order create error:', error)
+        const errorText = [error.message, error.details, error.hint].filter(Boolean).join(' ').toLowerCase()
+        const isLowBalance = error.code === 'P0001'
+          && (errorText.includes('insufficient_balance') || errorText.includes('ýeterlik balans'))
+        if (isLowBalance) {
+          setInsufficientBalance(true)
+          setOrderMessage('Ýeterlik balans ýok. Bu harydy satyn almak üçin balansyňyzy dolduryň.')
+        } else {
+          setOrderMessage(error.message === 'This product is not available for purchase'
+            ? 'Bu haryt indi elýeterli däl.'
+            : error.message === 'You cannot buy your own product'
+              ? 'Öz harydyňyzy satyn alyp bilmersiňiz.'
+              : 'Не удалось создать заказ: ' + russianUiError(error, 'Проверьте баланс и попробуйте ещё раз.'))
+        }
+        return
       }
-      return
-    }
 
-    setSelected(null)
-    await Promise.all([loadOrders(), loadMyBalance()])
-    setOrderMessage('Sargydyňyz üstünlikli döredildi!')
-    setAuthMode('account')
+      setSelected(null)
+      await Promise.all([loadOrders(), loadMyBalance()])
+      setPurchaseSuccessProduct(product.name || '')
+      setPurchaseSuccessOpen(true)
+    } catch (error) {
+      console.error('GuArKa order create error:', error)
+      setOrderMessage('Не удалось создать заказ: ' + russianUiError(error, 'Проверьте соединение и попробуйте ещё раз.'))
+    } finally {
+      setPurchaseLoading(false)
+    }
   }
 
   async function moderateProduct(productId, nextStatus) {
@@ -2839,6 +2863,7 @@ function App() {
                   <span>Satyjy bol</span>
                 </button>
                 <button
+                  type="button"
                   className="login"
                   onClick={() => setAuthMode('login')}
                 >
@@ -2847,6 +2872,7 @@ function App() {
                 </button>
 
                 <button
+                  type="button"
                   className="primary-button"
                   onClick={() => setAuthMode('register')}
                 >
@@ -2975,7 +3001,9 @@ function App() {
               onClick={(event) => event.stopPropagation()}
             >
               <button
+                type="button"
                 className="modal-close"
+                disabled={purchaseLoading}
                 onClick={() => setSelected(null)}
               >
                 ✕
@@ -3036,10 +3064,12 @@ function App() {
               )}
 
               <button
+                type="button"
                 className="primary-button"
+                disabled={purchaseLoading}
                 onClick={() => createOrder(selected)}
               >
-                🛒 Satyn almak
+                {purchaseLoading ? 'Sargyt döredilýär...' : '🛒 Satyn almak'}
               </button>
               <button
                 className="secondary-button"
@@ -3052,6 +3082,19 @@ function App() {
           </div>
         )}
 
+        {/* Seller information hub: onboarding, FAQ and marketplace policies */}
+          </>
+        )}
+        {isInfoPage && (
+          <InformationPage
+            page={infoPage}
+            routePrefix={appRoutePrefix}
+            onStartSelling={() => setAuthMode(user ? 'seller' : 'login')}
+          />
+        )}
+      </main>
+
+
         {/* Authentication and seller modal */}
         {authMode && (
           <div
@@ -3059,7 +3102,7 @@ function App() {
             onClick={() => { if (!isAdminPath) setAuthMode(null) }}
           >
             <div
-              className={'auth-modal' + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' || authMode === 'adminInsecureOrigin' ? ' admin-page-content' : isAdminPath ? ' admin-login-route-content' : '')}
+              className={'auth-modal' + (authMode === 'account' ? ' account-modal' : '') + ((authMode === 'admin' && user?.isAdmin) || authMode === 'adminAccessDenied' || authMode === 'adminInsecureOrigin' ? ' admin-page-content' : isAdminPath ? ' admin-login-route-content' : '')}
               style={authMode === 'sellerProfile' ? { maxHeight: '90vh', overflowY: 'auto' } : undefined}
               onClick={(event) => event.stopPropagation()}
             >
@@ -3795,7 +3838,7 @@ function App() {
                     )}
                   </div>
 
-                  <div className="my-products" style={{ marginTop: 24, textAlign: 'left' }}>
+                  <div id="my-orders-section" className="my-products" style={{ marginTop: 24, textAlign: 'left', scrollMarginTop: 24 }}>
                     <h3 style={{ marginBottom: 12 }}>Meniň sargytlarym {unreadTotal > 0 && <span style={{ marginLeft: 8, display: 'inline-block', padding: '2px 9px', borderRadius: 20, background: '#e5484d', color: '#fff', fontSize: 12 }}>{unreadTotal}</span>}</h3>
                     {notifications.length > 0 && <div style={{ marginBottom: 14, padding: 10, borderRadius: 12, background: 'rgba(255,255,255,.045)' }}><strong>🔔 Täze bildirişler</strong>{notifications.filter((item) => !item.read_at).slice(0, 5).map((item) => <div key={item.id} style={{ padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.08)' }}><strong style={{ fontSize: 13 }}>{item.title}</strong><small style={{ display: 'block', opacity: .75 }}>{item.body}</small><button type="button" className="secondary-button" style={{ marginTop: 5 }} onClick={() => { const order = orders.find((row) => row.id === item.order_id); if (order) openOrderChat(order) }}>Sargydy aç</button></div>)}</div>}
                     {orderMessage && <p className="auth-error">{orderMessage}</p>}
@@ -3959,17 +4002,46 @@ function App() {
           </div>
         )}
 
-        {/* Seller information hub: onboarding, FAQ and marketplace policies */}
-          </>
-        )}
-        {isInfoPage && (
-          <InformationPage
-            page={infoPage}
-            routePrefix={appRoutePrefix}
-            onStartSelling={() => setAuthMode(user ? 'seller' : 'login')}
-          />
-        )}
-      </main>
+
+      {purchaseSuccessOpen && (
+        <div
+          className="modal-overlay purchase-success-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="purchase-success-title"
+          onClick={() => setPurchaseSuccessOpen(false)}
+        >
+          <section className="purchase-success-modal" onClick={(event) => event.stopPropagation()}>
+            <div className="purchase-success-icon" aria-hidden="true">✓</div>
+            <h2 id="purchase-success-title">Sargydyňyz üstünlikli döredildi!</h2>
+            <p>
+              {purchaseSuccessProduct
+                ? <><strong>{purchaseSuccessProduct}</strong> — sargydyňyz satyja iberildi.</>
+                : 'Sargydyňyz satyja iberildi.'}
+              {' '}Sargytlaryňyzy şahsy kabinetiňizde görüp, satyjy bilen habarlaşyp bilersiňiz.
+            </p>
+            <button
+              type="button"
+              className="primary-button purchase-success-open-order"
+              onClick={() => {
+                setPurchaseSuccessOpen(false)
+                setOrderMessage('')
+                setScrollToMyOrders(true)
+                setAuthMode('account')
+              }}
+            >
+              📦 Sargytlaryma geç
+            </button>
+            <button
+              type="button"
+              className="secondary-button purchase-success-later"
+              onClick={() => setPurchaseSuccessOpen(false)}
+            >
+              Soňrak
+            </button>
+          </section>
+        </div>
+      )}
 
       {passwordRecoveryOpen && (
         <PasswordRecoveryDialog
