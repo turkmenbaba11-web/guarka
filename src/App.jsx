@@ -2026,6 +2026,9 @@ function App() {
   }
   const [phone, setPhone] = useState('+993')
   const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [displayName, setDisplayName] = useState('')
   const [profileName, setProfileName] = useState('')
   const [profileUsername, setProfileUsername] = useState('')
@@ -2268,7 +2271,16 @@ function App() {
     }
 
     if (password.length < 6) {
-      setAuthError('Açar söz azyndan 6 belgiden ybarat bolmaly.')
+      setAuthError(siteLanguage === 'ru'
+        ? 'Пароль должен содержать не менее 6 символов.'
+        : 'Açar söz azyndan 6 belgiden ybarat bolmaly.')
+      return
+    }
+
+    if (authMode === 'register' && password !== confirmPassword) {
+      setAuthError(siteLanguage === 'ru'
+        ? 'Пароли не совпадают. Проверьте оба поля.'
+        : 'Açar sözler gabat gelenok. Iki meýdany hem barlaň.')
       return
     }
 
@@ -2311,6 +2323,9 @@ function App() {
       setAuthMode(null)
       setPhone('+993')
       setPassword('')
+      setConfirmPassword('')
+      setShowPassword(false)
+      setShowConfirmPassword(false)
       setDisplayName('')
     } catch (error) {
       console.error('GuArKa auth error:', error)
@@ -3948,18 +3963,64 @@ function App() {
                     </label>
 
                     <label className="auth-field">
-                      Açar söz
+                      {siteLanguage === 'ru' ? 'Пароль' : 'Açar söz'}
 
-                      <input
-                        type="password"
-                        placeholder="Iň azyndan 6 belgi"
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        minLength={6}
-                        required
-                      />
+                      <div className="password-input-wrap">
+                        <input
+                          type={showPassword ? 'text' : 'password'}
+                          placeholder={siteLanguage === 'ru' ? 'Не менее 6 символов' : 'Iň azyndan 6 belgi'}
+                          value={password}
+                          onChange={(event) => setPassword(event.target.value)}
+                          minLength={6}
+                          autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
+                          required
+                        />
+                        <button
+                          type="button"
+                          className="password-visibility-toggle"
+                          onClick={() => setShowPassword((visible) => !visible)}
+                          aria-label={showPassword
+                            ? (siteLanguage === 'ru' ? 'Скрыть пароль' : 'Açar sözi gizle')
+                            : (siteLanguage === 'ru' ? 'Показать пароль' : 'Açar sözi görkez')}
+                          title={showPassword
+                            ? (siteLanguage === 'ru' ? 'Скрыть пароль' : 'Açar sözi gizle')
+                            : (siteLanguage === 'ru' ? 'Показать пароль' : 'Açar sözi görkez')}
+                        >
+                          {showPassword ? '🙈' : '👁'}
+                        </button>
+                      </div>
                     </label>
 
+                    {authMode === 'register' && (
+                      <label className="auth-field">
+                        {siteLanguage === 'ru' ? 'Повторите пароль' : 'Açar sözi gaýtadan giriziň'}
+
+                        <div className="password-input-wrap">
+                          <input
+                            type={showConfirmPassword ? 'text' : 'password'}
+                            placeholder={siteLanguage === 'ru' ? 'Повторите пароль' : 'Açar sözi ýene giriziň'}
+                            value={confirmPassword}
+                            onChange={(event) => setConfirmPassword(event.target.value)}
+                            minLength={6}
+                            autoComplete="new-password"
+                            required
+                          />
+                          <button
+                            type="button"
+                            className="password-visibility-toggle"
+                            onClick={() => setShowConfirmPassword((visible) => !visible)}
+                            aria-label={showConfirmPassword
+                              ? (siteLanguage === 'ru' ? 'Скрыть повторный пароль' : 'Gaýtalanýan açar sözi gizle')
+                              : (siteLanguage === 'ru' ? 'Показать повторный пароль' : 'Gaýtalanýan açar sözi görkez')}
+                            title={showConfirmPassword
+                              ? (siteLanguage === 'ru' ? 'Скрыть пароль' : 'Açar sözi gizle')
+                              : (siteLanguage === 'ru' ? 'Показать пароль' : 'Açar sözi görkez')}
+                          >
+                            {showConfirmPassword ? '🙈' : '👁'}
+                          </button>
+                        </div>
+                      </label>
+                    )}
 
                     {authError && (
                       <p className="auth-error">{authError}</p>
@@ -3990,8 +4051,12 @@ function App() {
                       : 'Täze ulanyjy?'}
 
                     <button
+                      type="button"
                       onClick={() => {
                         setAuthError('')
+                        setConfirmPassword('')
+                        setShowPassword(false)
+                        setShowConfirmPassword(false)
                         setAuthMode(
                           authMode === 'register' ? 'login' : 'register'
                         )
