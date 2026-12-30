@@ -1091,26 +1091,7 @@ const TM_EXTRA_TRANSLATIONS = {
   'Ошибка':'Ýalňyşlyk',
   'Успешно':'Üstünlikli',
   'Не найдено':'Tapylmady',
-  'Попробовать снова':'Täzeden synanyş'
-  "Для продавцов": "Satyjylar üçin",
-  "Продавайте цифровые товары на GuArKa": "Sanly harytlaryňyzy GuArKa-da satyň",
-  "Размещайте игровые аккаунты, цифровые подарки и другие разреconst RU_ALL_TRANSLATIONS = {
-  ...RU_TRANSLATIONS,
-  ...Object.fromEntries(Object.entries(TM_EXTRA_TRANSLATIONS).map(([russian, turkmen]) => [turkmen, russian])),
-};Ka-nyň täzelikleri, bildirişleri we möhüm habarlary.",
-  "Перейти в Telegram-канал": "Telegram kanalyna geç",
-  "ЛИЧНАЯ СВЯЗЬ": "ŞAHSY HABARLAŞYK",
-  "Связаться с администратором": "Administrator bilen habarlaşyň",
-  "Пишите по вопросам, предложениям, пожеланиям и сотрудничеству.": "Soraglar, teklipler, arzuw-islegler we hyzmatdaşlyk boýunça ýazyň.",
-  "Написать администратору": "Administratora ýaz",
-}
-const TM_TRANSLATIONS = Object.fromEntries([
-  ...Object.entries(RU_TRANSLATIONS).map(([turkmen, russian]) => [russian, turkmen]),
-  ...Object.entries(TM_EXTRA_TRANSLATIONS),
-]);
-const RU_ALL_TRANSLATIONS = {
-  ...RU_TRANSLATIONS,
-  ...Object.fromEntries(Object.entries(TM_EXTRA_TRANSLATIONS).map(([russian, turkmen]) => [turkmen, russian])),
+  'Попробовать снова':'Täzeden synanyş',
   "Для продавцов": "Satyjylar üçin",
   "Продавайте цифровые товары на GuArKa": "Sanly harytlaryňyzy GuArKa-da satyň",
   "Размещайте игровые аккаунты, цифровые подарки и другие разрешённые цифровые товары. Управляйте заказами и общением с покупателями в одном месте.": "Oýun hasaplaryny, sanly sowgatlary we beýleki rugsat edilen sanly harytlary ýerleşdiriň. Sargytlary we alyjylar bilen aragatnaşygy bir ýerde dolandyryň.",
@@ -1136,7 +1117,7 @@ const RU_ALL_TRANSLATIONS = {
   "Вопросы и ответы для продавцов": "Satyjylar üçin sorag-jogap",
   "Нужна ли проверка для размещения товара?": "Haryt ýerleşdirmek üçin tassyklama gerekmi?",
   "Сначала войдите в аккаунт GuArKa. Размещённые объявления могут проходить модерацию на соответствие правилам. При необходимости администрация может запросить дополнительные сведения.": "Ilki GuArKa hasabyňyza giriň. Ýerleşdirilen bildirişler düzgünlere laýyklygy boýunça moderasiýa barlagyndan geçirilip bilner. Zerur bolan ýagdaýynda administrasiýa goşmaça maglumat sorap biler.",
-  "Как начать продавать?": "Satyjy hökmünde nädip başlamaly?",
+  "Как начать продавать через GuArKa?": "Satyjy hökmünde nädip başlamaly?",
   "После входа откройте раздел «Стать продавцом». Укажите название товара, категорию, цену, изображение и полное описание. Проверьте данные и отправьте объявление.": "Hasaba gireniňizden soň «Satyjy bol» bölümine geçiň. Harydyň adyny, kategoriýasyny, bahasyny, suratyny we doly düşündirişini giriziň. Maglumatlary barlap, bildirişi iberiň.",
   "Какие товары можно размещать?": "Haýsy harytlary ýerleşdirip bolýar?",
   "Размещайте только цифровые товары, которые вы имеете право продавать. Украденные или взломанные аккаунты, вредоносные файлы, мошеннические предложения и запрещённые товары не допускаются.": "Diňe özüňiziň kanuny esasda satmaga hukugyňyz bolan sanly harytlary ýerleşdiriň. Ogurlanan ýa-da döwülen hasaplar, zyýanly faýllar, galp teklipler we gadagan edilen önümler kabul edilmeýär.",
@@ -1168,10 +1149,22 @@ const RU_ALL_TRANSLATIONS = {
   "Начните продавать на GuArKa": "GuArKa-da satyşa başlaň",
   "Разместите первое объявление и предложите покупателям свои цифровые товары.": "Ilkinji bildirişiňizi ýerleşdiriň we sanly harytlaryňyzy alyjylara hödürläň.",
   "Разместить товар": "Haryt ýerleşdirmek",
-  "Стать продавцом": "Satyjy bol",
   "Возвраты": "Gaýtarymlar",
   "Правила": "Düzgünler",
+  "GUARKA · Для продавцов": "GUARKA · Satyjylar üçin",
+  "GUARKA · Официальный Telegram": "GUARKA · Resmi Telegram",
 };
+
+const TM_TRANSLATIONS = Object.fromEntries([
+  ...Object.entries(RU_TRANSLATIONS).map(([turkmen, russian]) => [russian, turkmen]),
+  ...Object.entries(TM_EXTRA_TRANSLATIONS),
+]);
+
+const RU_ALL_TRANSLATIONS = {
+  ...RU_TRANSLATIONS,
+  ...Object.fromEntries(Object.entries(TM_EXTRA_TRANSLATIONS).map(([russian, turkmen]) => [turkmen, russian])),
+};
+
 function applyLanguageTranslations(root, language) {
  if (!root) return;
  const dictionary = language === 'ru' ? RU_ALL_TRANSLATIONS : TM_TRANSLATIONS;
