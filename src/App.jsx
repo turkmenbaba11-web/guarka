@@ -343,6 +343,8 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
   const [recoverySaving, setRecoverySaving] = useState(false)
 
   const conversationFields = 'id, user_id, requester_type, subject, related_order_id, status, assigned_operator_id, created_at'
+  const sortedConversations = [...conversations].sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0))
+  const sortedRecoveryRequests = [...recoveryRequests].sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0))
 
   useEffect(() => {
     let alive = true
@@ -548,7 +550,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
                   <strong>🔐 Paroly dikeltmek ýüz tutmalary</strong>
                   <small>{recoveryLoading ? 'Ýüklenýär...' : 'Unudylan açar sözler'}</small>
                 </button>
-                {recoveryView && recoveryRequests.map((item) => (
+                {recoveryView && sortedRecoveryRequests.map((item) => (
                   <button
                     type="button"
                     key={item.id}
@@ -568,7 +570,7 @@ function SupportCenter({ user, isOperator, initialOrder, initialType, initialTop
             </div>
             {loading ? <p className="auth-description">Ýüklenýär...</p> : conversations.length === 0 ? (
               <p className="auth-description support-empty-list">Entäk ýüz tutma ýok.</p>
-            ) : conversations.map((item) => (
+            ) : sortedConversations.map((item) => (
               <button
                 type="button"
                 key={item.id}
@@ -2428,6 +2430,13 @@ function App() {
     setAdminLoading(false)
   }
 
+  function openAdminSection(sectionId) {
+    const section = document.getElementById(sectionId)
+    if (!section) return
+    if (section.tagName === 'DETAILS') section.open = true
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   async function loadAdminDisputes() {
     if (!user?.isAdmin) return
     setAdminDisputesLoading(true)
@@ -2759,7 +2768,9 @@ function App() {
     ? sellerReviews.reduce((sum, item) => sum + Number(item.rating || 0), 0) / sellerReviews.length
     : null
   const adminSellerCount = new Set(sellerProducts.map((item) => item.sellerId).filter(Boolean)).size
-  const adminOpenDisputes = adminDisputes.filter((item) => ['open', 'under_review', 'awaiting_info'].includes(item.status)).length
+  const activeAdminDisputes = adminDisputes.filter((item) => ['open', 'under_review', 'awaiting_info'].includes(item.status))
+  const archivedAdminDisputes = adminDisputes.filter((item) => ['resolved_buyer', 'resolved_seller', 'closed'].includes(item.status))
+  const adminOpenDisputes = activeAdminDisputes.length
 
   useEffect(() => {
     setVisibleProductCount(12)
@@ -3273,11 +3284,11 @@ function App() {
 
                   <nav className="admin-page-nav" aria-label="Разделы панели администратора">
                     <a href="#admin-overview">Обзор</a>
-                    <a href="#admin-users">Пользователи</a>
-                    <a href="#admin-moderation">Модерация</a>
-                    <a href="#admin-disputes">Споры</a>
-                    <a href="#admin-orders">Заказы</a>
-                    <a href="#admin-security">Безопасность</a>
+                    <button type="button" onClick={() => openAdminSection('admin-users')}>Пользователи</button>
+                    <button type="button" onClick={() => openAdminSection('admin-moderation')}>Модерация</button>
+                    <button type="button" onClick={() => openAdminSection('admin-disputes')}>Споры</button>
+                    <button type="button" onClick={() => openAdminSection('admin-orders')}>Заказы</button>
+                    <button type="button" onClick={() => openAdminSection('admin-security')}>Смена пароля</button>
                     <button type="button" className="admin-page-support-link" onClick={() => openSupport(null, 'buyer')}>Поддержка и обращения</button>
                   </nav>
 
@@ -3348,7 +3359,9 @@ function App() {
                     {adminLastUpdated ? ' Последнее обновление: ' + formatAshgabatTime(adminLastUpdated) : ''}
                   </p>
 
-                  <section className="admin-users-panel" id="admin-users">
+                  <details className="admin-accordion" id="admin-users">
+                    <summary className="admin-accordion-summary"><span><strong>Пользователи и статистика</strong><small>Счётчики, поиск по GuArKa ID и карточки пользователей</small></span><b>{adminUsers.length}</b></summary>
+                    <section className="admin-users-panel">
                     <div className="admin-users-title-row">
                       <div>
                         <h3>Ulanyjylar we statistika</h3>
@@ -3504,8 +3517,11 @@ function App() {
                     )}
                     {adminLastUpdated && <p className="admin-stats-footnote">Täzelenen wagty: {formatAshgabatTime(adminLastUpdated)}</p>}
                   </section>
+                  </details>
 
-                  <div className="my-products admin-moderation-section" id="admin-moderation" style={{ marginTop: 22, textAlign: 'left' }}>
+                  <details className="admin-accordion" id="admin-moderation">
+                    <summary className="admin-accordion-summary"><span><strong>Модерация объявлений</strong><small>Проверка новых товаров и публикация</small></span><b>{adminPendingProducts}</b></summary>
+                    <div className="my-products admin-moderation-section" style={{ marginTop: 0, textAlign: 'left' }}>
                     <h3 style={{ marginBottom: 12 }}>Barlag garaşýan bildirişler</h3>
                     {sellerProducts.filter((item) => item.status === 'pending').length === 0 ? (
                       <p className="auth-description">Häzirlikçe barlanmadyk bildiriş ýok.</p>
@@ -3525,7 +3541,10 @@ function App() {
                       </div>
                     ))}
                   </div>
-                  <div className="admin-password-panel" id="admin-security">
+                  </details>
+                  <details className="admin-accordion" id="admin-security">
+                    <summary className="admin-accordion-summary"><span><strong>Смена пароля пользователя</strong><small>Открывается только по запросу администратора</small></span><b>＋</b></summary>
+                    <div className="admin-password-panel" style={{ marginTop: 0 }}>
                     <h3>Ulanyjynyň parolyny üýtgetmek</h3>
                     <p className="auth-description">Ulanyjynyň telefon belgisini we täze paroly giriziň. Ilki bilen hasabyň eýesiniň şahsyýetini goldaw arkaly tassyklaň.</p>
                     <form onSubmit={changeUserPassword}>
@@ -3540,7 +3559,10 @@ function App() {
                       <button type="submit" className="primary-button auth-submit" disabled={adminPasswordBusy || !adminPasswordPhone.trim() || adminPasswordValue.length < 6}>{adminPasswordBusy ? 'Üýtgedilýär...' : 'Täze paroly bellemek'}</button>
                     </form>
                   </div>
-                  <section className="admin-disputes-section" id="admin-disputes" aria-label="Рассмотрение споров">
+                  </details>
+                  <details className="admin-accordion" id="admin-disputes">
+                    <summary className="admin-accordion-summary"><span><strong>Споры покупателей и продавцов</strong><small>Активные споры — {activeAdminDisputes.length}; завершённые — {archivedAdminDisputes.length}</small></span><b>{activeAdminDisputes.length}</b></summary>
+                    <section className="admin-disputes-section" aria-label="Рассмотрение активных споров">
                     <div className="admin-disputes-heading">
                       <div>
                         <h3>Споры покупателей и продавцов</h3>
@@ -3556,9 +3578,9 @@ function App() {
                     {adminDisputesError && <p className="auth-error">{adminDisputesError}</p>}
                     {adminDisputesLoading && !adminDisputes.length ? (
                       <p className="auth-description">Загрузка споров…</p>
-                    ) : adminDisputes.length === 0 ? (
-                      <p className="auth-description">Открытых и завершённых споров пока нет.</p>
-                    ) : adminDisputes.map((dispute) => (
+                    ) : activeAdminDisputes.length === 0 ? (
+                      <p className="auth-description">Активных споров сейчас нет. Завершённые споры доступны в архиве ниже.</p>
+                    ) : activeAdminDisputes.map((dispute) => (
                       <article className="admin-dispute-card" key={dispute.id}>
                         <div className="admin-dispute-topline">
                           <strong>{dispute.reason}</strong>
@@ -3592,9 +3614,33 @@ function App() {
                         </div>
                       </article>
                     ))}
+                    {archivedAdminDisputes.length > 0 && (
+                      <details className="admin-dispute-archive">
+                        <summary>Архив завершённых споров ({archivedAdminDisputes.length})</summary>
+                        <div className="admin-dispute-archive-list">
+                          {archivedAdminDisputes.map((dispute) => (
+                            <article className="admin-dispute-archive-row" key={dispute.id}>
+                              <div>
+                                <strong>{dispute.reason}</strong>
+                                <small>{formatAshgabatDateTime(dispute.created_at)} · Заказ: {dispute.order_id}</small>
+                                {dispute.resolution && <p>{dispute.resolution}</p>}
+                              </div>
+                              <span className={'admin-dispute-status status-' + dispute.status}>{({
+                                resolved_buyer: 'Решён в пользу покупателя',
+                                resolved_seller: 'Решён в пользу продавца',
+                                closed: 'Закрыт без решения',
+                              })[dispute.status] || dispute.status}</span>
+                            </article>
+                          ))}
+                        </div>
+                      </details>
+                    )}
                   </section>
+                  </details>
 
-                  <div className="my-products admin-orders-section" id="admin-orders" style={{ marginTop: 24, textAlign: 'left' }}>
+                  <details className="admin-accordion" id="admin-orders">
+                    <summary className="admin-accordion-summary"><span><strong>Все заказы</strong><small>История заказов и переход к чату</small></span><b>{orders.length}</b></summary>
+                    <div className="my-products admin-orders-section" style={{ marginTop: 0, textAlign: 'left' }}>
                     <h3 style={{ marginBottom: 12 }}>Ähli sargytlar ({orders.length})</h3>
                     {ordersLoading ? (
                       <p className="auth-description">Sargytlar ýüklenýär...</p>
@@ -3609,6 +3655,7 @@ function App() {
                       </div>
                     ))}
                   </div>
+                  </details>
                   <button className="primary-button auth-submit" onClick={() => isAdminPath ? window.location.replace(publicHomePath) : setAuthMode(null)}>На главную</button>
                 </>
               ) : authMode === 'seller' ? (
