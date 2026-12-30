@@ -3763,3 +3763,286 @@
 .password-input-wrap .password-visibility-toggle:active{
   background:rgba(45,117,185,.45);
 }
+
+
+/* GuArKa operator inbox: vertical, chronological mobile queue */
+@media(max-width:720px){
+  .support-layout{
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(190px,42%) minmax(0,1fr);
+    gap:10px;
+    overflow:hidden;
+  }
+  .support-sidebar{
+    display:flex;
+    flex-direction:column;
+    flex-wrap:nowrap;
+    align-items:stretch;
+    gap:0;
+    min-width:0;
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    padding:0 3px 10px 0;
+    border-right:0;
+    border-bottom:1px solid #243653;
+    scrollbar-width:thin;
+    overscroll-behavior:contain;
+  }
+  .support-new-button{
+    flex:0 0 auto;
+    width:100%;
+    min-width:0;
+    margin:0 0 12px;
+  }
+  .support-list-heading{
+    display:flex;
+    flex:0 0 auto;
+    margin:10px 0 8px;
+    padding:0 2px;
+  }
+  .support-thread{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-rows:auto auto;
+    align-items:center;
+    width:100%;
+    min-width:0;
+    min-height:64px;
+    margin:0 0 7px;
+    padding:11px 12px;
+    flex:0 0 auto;
+    gap:5px 10px;
+  }
+  .support-thread strong{
+    grid-column:1;
+    grid-row:1;
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .support-thread small{
+    grid-column:1;
+    grid-row:2;
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .support-thread .support-status{
+    grid-column:2;
+    grid-row:1 / span 2;
+    justify-self:end;
+    white-space:nowrap;
+  }
+  .support-main{min-width:0;min-height:0}
+}
+
+/* Administrator navigation opens one clearly labelled section at a time. */
+.admin-page-nav{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  overflow:visible;
+  scrollbar-width:auto;
+}
+.admin-page-nav button:not(.admin-page-support-link){
+  flex:none;
+  min-height:35px;
+  padding:8px 13px;
+  border:1px solid #273f61;
+  border-radius:10px;
+  background:#101f35;
+  color:#bfd2ee;
+  font-size:12px;
+  font-weight:800;
+  white-space:nowrap;
+  cursor:pointer;
+}
+.admin-page-nav button:not(.admin-page-support-link):hover{
+  border-color:#4b88ca;
+  background:#173052;
+  color:#fff;
+}
+
+/* Collapsible administrator workspace sections */
+.admin-accordion{
+  margin:16px 0;
+  border:1px solid #2b456b;
+  border-radius:17px;
+  background:linear-gradient(150deg,#101f38,#0b1425);
+  overflow:hidden;
+  scroll-margin-top:100px;
+}
+.admin-accordion-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  min-height:66px;
+  padding:15px 17px;
+  list-style:none;
+  cursor:pointer;
+  background:linear-gradient(145deg,#172943,#101b30);
+  -webkit-tap-highlight-color:transparent;
+}
+.admin-accordion-summary::-webkit-details-marker{display:none}
+.admin-accordion-summary>span{
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-width:0;
+  gap:5px;
+}
+.admin-accordion-summary strong{
+  color:#f1f6ff;
+  font-size:15px;
+  line-height:1.35;
+}
+.admin-accordion-summary small{
+  color:#91a7c7;
+  font-size:11px;
+  line-height:1.45;
+}
+.admin-accordion-summary>b{
+  display:grid;
+  place-items:center;
+  flex:0 0 30px;
+  width:30px;
+  height:30px;
+  border:1px solid #345780;
+  border-radius:10px;
+  background:#142a47;
+  color:#a9d8ff;
+  font-size:13px;
+}
+.admin-accordion-summary::after{
+  content:"+";
+  display:grid;
+  place-items:center;
+  flex:0 0 28px;
+  width:28px;
+  height:28px;
+  border:1px solid #345780;
+  border-radius:9px;
+  color:#9dcfff;
+  font-size:19px;
+  line-height:1;
+}
+.admin-accordion[open]>.admin-accordion-summary{
+  border-bottom:1px solid #293f5e;
+  background:linear-gradient(145deg,#1a3150,#13233b);
+}
+.admin-accordion[open]>.admin-accordion-summary::after{content:"−"}
+.admin-accordion>.admin-users-panel{
+  margin:0;
+  padding:16px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.admin-accordion>.admin-moderation-section,
+.admin-accordion>.admin-orders-section{
+  margin:0!important;
+  padding:16px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.admin-accordion>.admin-password-panel{
+  margin:0!important;
+  padding:16px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.admin-accordion>.admin-disputes-section{
+  margin:0;
+  padding:16px;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+.admin-accordion .admin-disputes-heading{align-items:center}
+.admin-accordion .admin-disputes-heading h3{display:none}
+
+/* Completed disputes remain available in a read-only archive, outside the active queue. */
+.admin-dispute-archive{
+  margin-top:16px;
+  border:1px solid #304765;
+  border-radius:13px;
+  background:#0b1729;
+  overflow:hidden;
+}
+.admin-dispute-archive>summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:13px 14px;
+  color:#bcd1ec;
+  font-size:13px;
+  font-weight:800;
+  cursor:pointer;
+  list-style:none;
+}
+.admin-dispute-archive>summary::-webkit-details-marker{display:none}
+.admin-dispute-archive>summary::after{content:"＋";color:#91bce9}
+.admin-dispute-archive[open]>summary::after{content:"−"}
+.admin-dispute-archive-list{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  border-top:1px solid #263d5a;
+}
+.admin-dispute-archive-row{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  padding:13px 14px;
+  border-bottom:1px solid #1e314a;
+}
+.admin-dispute-archive-row:last-child{border-bottom:0}
+.admin-dispute-archive-row>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.admin-dispute-archive-row strong{color:#e8f0fd;font-size:12px;overflow-wrap:anywhere}
+.admin-dispute-archive-row small{color:#8198b8;font-size:10px;overflow-wrap:anywhere}
+.admin-dispute-archive-row p{margin:2px 0 0;color:#aabed9;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.admin-dispute-archive-row .admin-dispute-status{flex:0 0 auto;max-width:48%;white-space:normal;text-align:center}
+
+@media(max-width:700px){
+  .admin-page-nav{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    margin-bottom:14px;
+    padding:0 0 12px;
+  }
+  .admin-page-nav a,
+  .admin-page-nav button:not(.admin-page-support-link){
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    min-width:0;
+    min-height:38px;
+    padding:8px 7px;
+    white-space:normal;
+    text-align:center;
+    font-size:11px;
+  }
+  .admin-page-nav .admin-page-support-link{grid-column:1 / -1;width:100%;justify-content:center}
+  .admin-accordion{margin:12px 0;border-radius:14px}
+  .admin-accordion-summary{min-height:62px;padding:13px 12px;gap:8px}
+  .admin-accordion-summary strong{font-size:13px}
+  .admin-accordion-summary small{font-size:10px}
+  .admin-accordion>.admin-users-panel,
+  .admin-accordion>.admin-moderation-section,
+  .admin-accordion>.admin-orders-section,
+  .admin-accordion>.admin-password-panel,
+  .admin-accordion>.admin-disputes-section{padding:12px}
+  .admin-dispute-archive-row{flex-direction:column}
+  .admin-dispute-archive-row .admin-dispute-status{max-width:100%;align-self:flex-start}
+}
