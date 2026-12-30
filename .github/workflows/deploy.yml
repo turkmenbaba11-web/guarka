@@ -88,8 +88,8 @@ jobs:
           await page.waitForSelector('#products', { timeout: 15000 });
           if (await page.locator('.seller-hub-section').count()) fail('Seller information unexpectedly appears on the homepage');
           console.log('Homepage rendered:', (await page.locator('h2').first().innerText()).trim());
-          for (const path of ['/sellers', '/seller-faq', '/seller-rules', '/refunds', '/contacts', '/rules']) {
-            await page.goto('http://127.0.0.1:4173' + path, { waitUntil: 'networkidle' });
+          for (const path of ['/sellers', '/seller-faq', '/seller-rules', '/refunds', '/contacts', '/platform-rules']) {
+            await page.goto('http://127.0.0.1:4173' + path, { waitUntil: 'domcontentloaded' });
             await page.waitForSelector('.info-page-heading h1', { timeout: 15000 });
             console.log(path + ' rendered:', (await page.locator('.info-page-heading h1').innerText()).trim());
           }
