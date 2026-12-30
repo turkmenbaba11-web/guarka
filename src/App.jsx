@@ -1121,6 +1121,8 @@ const TM_EXTRA_TRANSLATIONS = {
   "После входа откройте раздел «Стать продавцом». Укажите название товара, категорию, цену, изображение и полное описание. Проверьте данные и отправьте объявление.": "Hasaba gireniňizden soň «Satyjy bol» bölümine geçiň. Harydyň adyny, kategoriýasyny, bahasyny, suratyny we doly düşündirişini giriziň. Maglumatlary barlap, bildirişi iberiň.",
   "Какие товары можно размещать?": "Haýsy harytlary ýerleşdirip bolýar?",
   "Размещайте только цифровые товары, которые вы имеете право продавать. Украденные или взломанные аккаунты, вредоносные файлы, мошеннические предложения и запрещённые товары не допускаются.": "Diňe özüňiziň kanuny esasda satmaga hukugyňyz bolan sanly harytlary ýerleşdiriň. Ogurlanan ýa-da döwülen hasaplar, zyýanly faýllar, galp teklipler we gadagan edilen önümler kabul edilmeýär.",
+  "Как покупатели пополняют баланс?": "Alyjylar balansyny nädip doldurýar?",
+  "Пользователь отправляет обращение в поддержку из личного кабинета. Оператор сообщает доступный способ перевода, проверяет поступление денег и после подтверждения вручную пополняет баланс. Все заявки обрабатываются централизованно оператором.": "Ulanyjy şahsy kabinetinden goldawa ýüz tutma iberýär. Operator elýeterli pul geçiriş usulyny düşündirýär, tölegiň gelip gowşandygyny barlaýar we tassyklanandan soň balansy el bilen doldurýar. Ähli ýüz tutmalar merkezi operator tarapyndan işlenilýär.",
   "Какую комиссию берёт GuArKa?": "GuArKa-nyň komissiýasy näçe?",
   "Точные условия комиссии зависят от правил, применимых к операции. Неподтверждённый процент не обещается. Перед продажей проверьте условия в аккаунте или уточните их у оператора.": "Komissiýanyň anyk şertleri amal üçin ulanylýan düzgünlere baglydyr. Tassyklanmadyk göterim wada berilmeýär. Satuw başlamazdan öň öz hasabyňyzda görkezilen şertleri barlaň ýa-da operatordan anyklaň.",
   "Где отображаются деньги от продаж?": "Satuwdan gelen serişdeler nirede görkezilýär?",
@@ -3730,6 +3732,10 @@ function App() {
                 <p>Diňe özüňiziň kanuny esasda satmaga hukugyňyz bolan sanly harytlary ýerleşdiriň. Ogurlanan ýa-da döwülen hasaplar, zyýanly faýllar, galp teklipler we gadagan edilen önümler kabul edilmeýär.</p>
               </details>
               <details className="seller-faq-item">
+                <summary>Alyjylar balansyny nädip doldurýar?</summary>
+                <p>Ulanyjy şahsy kabinetinden goldawa ýüz tutma iberýär. Operator elýeterli pul geçiriş usulyny düşündirýär, tölegiň gelip gowşandygyny barlaýar we tassyklanandan soň balansy el bilen doldurýar. Ähli ýüz tutmalar merkezi operator tarapyndan işlenilýär.</p>
+              </details>
+              <details className="seller-faq-item">
                 <summary>GuArKa-nyň komissiýasy näçe?</summary>
                 <p>Komissiýanyň anyk şertleri amal üçin ulanylýan düzgünlere baglydyr. Tassyklanmadyk göterim wada berilmeýär. Satuw başlamazdan öň öz hasabyňyzda görkezilen şertleri barlaň ýa-da operatordan anyklaň.</p>
               </details>
@@ -3780,7 +3786,7 @@ function App() {
               <div className="seller-policy-heading">
                 <span aria-hidden="true">↩️</span>
                 <div>
-                  <span className="seller-hub-eyebrow">SARGYTLAR WE JEDel</span>
+                  <span className="seller-hub-eyebrow">SARGYTLAR WE JEDELLER</span>
                   <h2>Gaýtarymlar we jedeller</h2>
                 </div>
               </div>
