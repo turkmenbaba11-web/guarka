@@ -124,7 +124,7 @@ jobs:
           await page.locator('.guest-auth-actions button.primary-button').click();
           await page.waitForSelector('.registration-challenge-question', { timeout: 15000 });
           const equation = (await page.locator('.registration-challenge-question').innerText()).trim();
-          const equationMatch = equation.match(/(\\d+)\\s*([+−])\\s*(\\d+)/);
+          const equationMatch = equation.match(/(\d+)\s*([+−])\s*(\d+)/);
           if (!equationMatch) fail('Registration challenge did not show a readable arithmetic question: ' + equation);
           const left = Number(equationMatch[1]);
           const right = Number(equationMatch[3]);
