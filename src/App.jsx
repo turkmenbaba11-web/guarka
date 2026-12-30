@@ -1865,18 +1865,19 @@ function App() {
     const labels = { accepted: 'kabul etmek', rejected: 'ret etmek', awaiting_confirmation: 'ýerine ýetirildi diýip bellemek', completed: 'tassyklamak' }
     if (!window.confirm(`Bu sargydy ${labels[nextStatus]} isleýärsiňizmi?`)) return
     setOrderActionLoading(order.id)
-    const updateData = { status: nextStatus, updated_at: new Date().toISOString() }
-    if (nextStatus === 'awaiting_confirmation') {
-      updateData.completion_requested_at = new Date().toISOString()
-      updateData.confirmation_deadline = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString()
-    }
-    if (nextStatus === 'completed') updateData.buyer_confirmed_at = new Date().toISOString()
-    const { error } = await supabase.from('orders')
-      .update(updateData)
-      .eq('id', order.id)
-    if (error) {
-      alert('Не удалось изменить статус заказа: ' + russianUiError(error, 'Проверьте соединение и повторите попытку.'))
-    } else {
+    try {
+      // The database guard intentionally allows clients to change only the status.
+      // updated_at, completion_requested_at, confirmation_deadline and buyer_confirmed_at
+      // are maintained by trusted database triggers.
+      const { error } = await supabase.from('orders')
+        .update({ status: nextStatus })
+        .eq('id', order.id)
+      if (error) {
+        console.error('GuArKa order status update error:', error)
+        alert('Не удалось изменить статус заказа: ' + russianUiError(error, 'Сервер отклонил изменение статуса. Обновите страницу и попробуйте ещё раз.'))
+        return
+      }
+
       await Promise.all([loadOrders(), loadMyBalance()])
       if (nextStatus === 'rejected' || nextStatus === 'cancelled') {
         alert('Sargyt ýatyryldy. Alyjynyň puly balansyna awtomatiki gaýtaryldy.')
@@ -1885,8 +1886,12 @@ function App() {
       } else if (nextStatus === 'awaiting_confirmation') {
         alert('Hyzmat ýerine ýetirildi. Alyjy tassyklansoň, pul satyjynyň balansyna geçiriler.')
       }
+    } catch (requestError) {
+      console.error('GuArKa order status request failed:', requestError)
+      alert('Не удалось изменить статус заказа: ' + russianUiError(requestError, 'Не удалось связаться с сервером. Проверьте подключение и повторите попытку.'))
+    } finally {
+      setOrderActionLoading('')
     }
-    setOrderActionLoading('')
   }
 
   async function openOrderChat(order) {
