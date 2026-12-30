@@ -2255,10 +2255,15 @@ function App() {
     event.preventDefault()
     setAuthError('')
 
-    const cleanPhone = phone.trim().replace(/[\\s()-]/g, '')
+    const phoneDigits = String(phone || '').replace(/[^0-9]/g, '')
+    const localPhone = phoneDigits.startsWith('993') ? phoneDigits.slice(3) : phoneDigits
+    const cleanPhone = '+993' + localPhone
 
-    if (!/^\\+[1-9]\\d{7,14}$/.test(cleanPhone)) {
-      setAuthError('Telefon belgisini halkara görnüşde giriziň. Mysal: +9936XXXXXXX')
+    // Turkmenistan mobile prefixes: 61–65 and 70–72, followed by six digits.
+    if (!/^(?:61|62|63|64|65|70|71|72)\d{6}$/.test(localPhone)) {
+      setAuthError(siteLanguage === 'ru'
+        ? 'Введите корректный номер Туркменистана: +993 и 8 цифр. Поддерживаемые серии: 61, 62, 63, 64, 65, 70, 71 и 72.'
+        : 'Türkmenistanyň dogry telefon belgisini giriziň: +993 we 8 san. Rugsat berlen kodlar: 61, 62, 63, 64, 65, 70, 71 we 72.')
       return
     }
 
