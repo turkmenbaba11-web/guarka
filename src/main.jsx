@@ -15,7 +15,7 @@ if (fallbackPath) {
     '/seller-rules',
     '/refunds',
     '/contacts',
-    '/rules',
+    '/platform-rules',
     '/guarka',
     '/guarka/moytra1998',
     '/guarka/sellers',
@@ -23,7 +23,7 @@ if (fallbackPath) {
     '/guarka/seller-rules',
     '/guarka/refunds',
     '/guarka/contacts',
-    '/guarka/rules',
+    '/guarka/platform-rules',
   ])
   if (allowedAppPaths.has(cleanPath)) {
     window.history.replaceState(null, '', cleanPath)
