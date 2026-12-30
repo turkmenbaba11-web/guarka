@@ -1322,6 +1322,165 @@ function translateInitialSupportTopic(topic) {
    .replace('Haýyş, balansy doldurmak boýunça kömek ediň.', 'Пожалуйста, помогите пополнить баланс.');
 }
 
+
+function InformationPage({ page, onStartSelling, routePrefix = '' }) {
+  const links = [
+    { href: '/sellers', label: 'Satyjylar üçin', key: 'sellers' },
+    { href: '/seller-faq', label: 'Sorag-jogap', key: 'seller-faq' },
+    { href: '/seller-rules', label: 'Satyjy düzgünleri', key: 'seller-rules' },
+    { href: '/refunds', label: 'Gaýtarymlar', key: 'refunds' },
+    { href: '/contacts', label: 'Habarlaşmak', key: 'contacts' },
+    { href: '/rules', label: 'Umumy düzgünler', key: 'rules' },
+  ]
+  const pages = {
+    sellers: {
+      eyebrow: 'GUARKA · SATYJYLAR ÜÇIN',
+      title: 'Sanly harytlaryňyzy GuArKa-da satyň',
+      description: 'Oýun hasaplaryny, sanly sowgatlary we beýleki rugsat edilen sanly harytlary ýerleşdiriň. Sargytlary we alyjylar bilen aragatnaşygy bir ýerde dolandyryň.',
+    },
+    'seller-faq': {
+      eyebrow: 'GUARKA · KÖP SORALÝAN SORAGLAR',
+      title: 'Satyjylar üçin sorag-jogap',
+      description: 'Haryt ýerleşdirmek, moderasiýa, komissiýa, balans we sargytlar barada möhüm maglumatlar.',
+    },
+    'seller-rules': {
+      eyebrow: 'GUARKA · SATYJY DÜZGÜNLERI',
+      title: 'Satyjylar üçin düzgünler',
+      description: 'Bildirişleri dogry ýerleşdirmek, müşderilere hyzmat etmek we gadagan edilen harytlar barada düzgünler.',
+    },
+    refunds: {
+      eyebrow: 'GUARKA · SARGYTLAR',
+      title: 'Gaýtarymlar we jedeller',
+      description: 'Haryt bilen bagly mesele ýüze çykanda nähili ýüz tutmalydygyny we jedeliň nähili çözülýändigini öwreniň.',
+    },
+    contacts: {
+      eyebrow: 'GUARKA · HABARLAŞYK',
+      title: 'Biz bilen habarlaşyň',
+      description: 'Teklipleriňiz, arzuw-islegleriňiz we soraglaryňyz üçin resmi Telegram kanaly ýa-da administrator bilen habarlaşyň.',
+    },
+    rules: {
+      eyebrow: 'GUARKA · ULANYJY DÜZGÜNLERI',
+      title: 'GuArKa platformasynyň düzgünleri',
+      description: 'Platformada hasap ulanmak, haryt ýerleşdirmek, sargytlary ýerine ýetirmek we howpsuz söwda etmek boýunça umumy düzgünler.',
+    },
+  }
+  const current = pages[page] || pages.sellers
+  const href = (path) => `${routePrefix}${path}`
+  return (
+    <div className="info-page-shell">
+      <div className="info-breadcrumb">
+        <a href={href('/')}>Baş sahypa</a><span aria-hidden="true">›</span><strong>{current.title}</strong>
+      </div>
+      <header className="info-page-heading">
+        <span className="info-page-eyebrow">{current.eyebrow}</span>
+        <h1>{current.title}</h1>
+        <p>{current.description}</p>
+      </header>
+
+      <nav className="info-page-nav" aria-label="Maglumat sahypalary">
+        {links.map((item) => (
+          <a key={item.key} href={href(item.href)} className={page === item.key ? 'active' : ''}>{item.label}</a>
+        ))}
+      </nav>
+
+      {page === 'sellers' && (
+        <>
+          <section className="info-seller-hero">
+            <div className="info-seller-hero-copy">
+              <span className="info-mini-label">GUARKA · SANLY BAZAR</span>
+              <h2>Oýun we sanly harytlaryňyzy täze alyjylara hödürläň</h2>
+              <p>Öz harydyňyzy ýerleşdiriň, sargytlary şahsy kabinetiňizde dolandyryň we alyjylar bilen GuArKa-nyň içindäki çat arkaly habarlaşyň.</p>
+              <button type="button" className="primary-button" onClick={onStartSelling}>Haryt ýerleşdirmek <span aria-hidden="true">→</span></button>
+            </div>
+            <div className="info-seller-hero-art" aria-hidden="true">
+              <span className="info-orbit info-orbit-a" />
+              <span className="info-orbit info-orbit-b" />
+              <div className="info-seller-hero-icon">🛍️</div>
+              <span className="info-float info-float-a">🎮</span>
+              <span className="info-float info-float-b">⚡</span>
+              <span className="info-float info-float-c">💎</span>
+            </div>
+          </section>
+
+          <section className="info-benefit-grid" aria-label="GuArKa artykmaçlyklary">
+            <article><span>🚀</span><h2>Ýönekeý başlangyç</h2><p>Hasaba giriň we ilkinji sanly harydyňyzy ýerleşdiriň.</p></article>
+            <article><span>📦</span><h2>Sargytlary dolandyrmak</h2><p>Sargytlaryň ýagdaýyny we alyjy bilen ýazışmalary bir ýerde görüň.</p></article>
+            <article><span>⭐</span><h2>Abraý we teswirler</h2><p>Hil hyzmaty görkeziň we müşderileriň ynamyny gazanyň.</p></article>
+            <article><span>🎧</span><h2>GuArKa goldawy</h2><p>Sorag ýa-da jedel ýüze çyksa, goldaw toparyna ýüz tutuň.</p></article>
+          </section>
+
+          <section className="info-section-block">
+            <div className="info-section-title"><span>3 SANY ÝÖNEKEÝ ÄDIM</span><h2>Satyşa nädip başlamaly?</h2></div>
+            <div className="info-step-grid">
+              <article><b>01</b><h3>Hasaba giriň</h3><p>GuArKa hasabyňyza giriň ýa-da täze hasap dörediň.</p></article>
+              <article><b>02</b><h3>Harydy ýerleşdiriň</h3><p>Dogry kategoriýany saýlaň, surat, düşündiriş we bahany goşuň.</p></article>
+              <article><b>03</b><h3>Sargytlary ýerine ýetiriň</h3><p>Bildiriş barlagdan geçenden soň alyjylaryň sargytlaryna jogap beriň.</p></article>
+            </div>
+          </section>
+
+          <section className="info-link-grid">
+            <a href={href('/seller-rules')}><span>📋</span><strong>Satyjy düzgünleri</strong><small>Bildiriş, jogapkärçilik we gadagan edilen harytlar</small><b>Giňişleýin →</b></a>
+            <a href={href('/seller-faq')}><span>❔</span><strong>Sorag-jogap</strong><small>Moderasiýa, komissiýa, balans we sargytlar</small><b>Jogaplary oka →</b></a>
+            <a href={href('/refunds')}><span>↩️</span><strong>Gaýtarymlar we jedeller</strong><small>Mesele ýüze çykanda nähili hereket etmeli</small><b>Düzgünleri oka →</b></a>
+          </section>
+        </>
+      )}
+
+      {page === 'seller-faq' && (
+        <section className="info-faq-list">
+          <details open><summary>Haryt ýerleşdirmek üçin tassyklama gerekmi?</summary><p>Ilki GuArKa hasabyňyza giriň. Ýerleşdirilen bildirişler düzgünlere laýyklygy boýunça moderasiýa barlagyndan geçirilip bilner. Zerur bolan ýagdaýynda administrasiýa goşmaça maglumat sorap biler.</p></details>
+          <details><summary>Satyjy hökmünde nädip başlamaly?</summary><p>Hasaba gireniňizden soň «Satyjy bol» bölümine geçiň. Harydyň adyny, kategoriýasyny, bahasyny, suratyny we doly düşündirişini giriziň. Maglumatlary barlap, bildirişi iberiň.</p></details>
+          <details><summary>Haýsy harytlary ýerleşdirip bolýar?</summary><p>Diňe özüňiziň kanuny esasda satmaga hukugyňyz bolan sanly harytlary ýerleşdiriň. Ogurlanan ýa-da döwülen hasaplar, zyýanly faýllar, galp teklipler we gadagan edilen önümler kabul edilmeýär.</p></details>
+          <details><summary>GuArKa-nyň komissiýasy näçe?</summary><p>Komissiýanyň anyk şertleri amal üçin ulanylýan düzgünlere baglydyr. Tassyklanmadyk göterim wada berilmeýär. Satuw başlamazdan öň öz hasabyňyzda görkezilen şertleri barlaň ýa-da operatordan anyklaň.</p></details>
+          <details><summary>Alyjylar balansyny nädip doldurýar?</summary><p>Ulanyjy şahsy kabinetinden goldawa ýüz tutma iberýär. Operator elýeterli pul geçiriş usulyny düşündirýär, tölegiň gelip gowşandygyny barlaýar we tassyklanandan soň balansy el bilen doldurýar. Ähli ýüz tutmalar merkezi operator tarapyndan işlenilýär.</p></details>
+          <details><summary>Satuwdan gelen serişdeler nirede görkezilýär?</summary><p>Sargyt boýunça amal tamamlanandan soň, degişli maglumatlar şahsy kabinetiňizde we amallar taryhynda görkezilýär. Pul çykarmagyň elýeterli tertibini operator bilen anyklaň.</p></details>
+          <details><summary>Alyjy bilen düşünişmezlik ýüze çyksa näme etmeli?</summary><p>Sargyt bilen bagly ähli maglumatlary GuArKa-da saklaň we goldaw bölümine ýüz tutuň. Operator ýazışmalary we subutnamalary gözden geçirip, jedeliň çözülmegine kömek eder.</p></details>
+        </section>
+      )}
+
+      {page === 'seller-rules' && (
+        <div className="info-rules-grid">
+          <section className="info-content-card"><span className="info-card-kicker">01 · HARYDYŇ BEÝANY</span><h2>Harydy dogry ýerleşdiriň</h2><ul><li>Harydy dogry kategoriýada ýerleşdiriň.</li><li>Harydyň nämedigini, sebitini we möhletini anyk görkeziň.</li><li>Bahany we berliş şertlerini gizlemäň.</li><li>Başga satyjylaryň suratlaryny ýa-da beýanyny rugsatsyz göçürmäň.</li></ul></section>
+          <section className="info-content-card"><span className="info-card-kicker">02 · SURAT, ADY WE MAGLUMAT</span><h2>Dogruçyl maglumat beriň</h2><ul><li>Surat hakyky haryda degişli we düşnükli bolmaly.</li><li>Ady gysga, anyk we harydyň mazmunyna laýyk bolmaly.</li><li>Düşündirişde näme berilýändigini we eltip bermegiň nähili geçýändigini ýazyň.</li><li>Ýalňyş ýa-da alyjyny azaşdyrýan maglumatlary ulanmaň.</li></ul></section>
+          <section className="info-content-card info-warning-card"><span className="info-card-kicker">03 · GADAGAN EDILÝÄR</span><h2>Ýerleşdirmek bolmaýan harytlar</h2><ul><li>Ogurlanan, döwülen ýa-da rugsatsyz ele geçirilen hasaplar.</li><li>Galp hyzmatlar, aldawly teklipler we nädogry beýan edilen harytlar.</li><li>Wiruslar, zyýanly programma üpjünçiligi we rugsatsyz maglumatlar.</li><li>Kanun ýa-da hyzmat düzgünleri bilen gadagan edilen önümler.</li></ul></section>
+          <section className="info-content-card"><span className="info-card-kicker">04 · SÖWDA MEDENIÝETI</span><h2>Satyjynyň jogapkärçiligi</h2><ul><li>Alyjylara sypaýy jogap beriň we sargytlary wagtynda ýerine ýetiriň.</li><li>Harydy diňe sargytda görkezilen şertlerde beriň.</li><li>Başga adamlaryň şahsy maglumatlaryny rugsatsyz ulanmaň.</li><li>Sargyt boýunça gepleşikleri we subutnamalary GuArKa-da saklaň.</li></ul></section>
+        </div>
+      )}
+
+      {page === 'refunds' && (
+        <div className="info-rules-grid">
+          <section className="info-content-card"><span className="info-card-kicker">DOLY GAÝTARYM</span><h2>Haçan doly gaýtarym seredilýär?</h2><ul><li>Haryt berilmedik bolsa.</li><li>Haryt beýana düýpli laýyk gelmeýän bolsa.</li><li>Sargyt boýunça başga tassyklanan mesele ýüze çyksa.</li></ul></section>
+          <section className="info-content-card"><span className="info-card-kicker">BÖLEKLEÝIN GAÝTARYM</span><h2>Haçan bölekleýin gaýtarym mümkin?</h2><ul><li>Meseläni bölekleýin çözmek mümkin bolsa.</li><li>Alyjy we satyjy çözgüt barada ylalaşsa.</li><li>Operator ýagdaýy we subutnamalary gözden geçirenden soň.</li></ul></section>
+          <section className="info-content-card info-wide-card"><span className="info-card-kicker">NÄDIP ÝÜZ TUTMALY?</span><h2>Jedeli çözmegiň tertibi</h2><ol><li>Sargydyň sahypasynda goldaw bölümine ýüz tutuň.</li><li>Sargyt belgilerini, ýazışmalary we degişli subutnamalary görkeziň.</li><li>Operator maglumatlary gözden geçirip, ýagdaý boýunça çözgüt kabul eder.</li></ol><p className="info-note">Gaýtarym baradaky karar ähli ýagdaýlar öwrenilenden soň kabul edilýär. GuArKa-dan daşarda geçirilen tölegleri platformanyň içerki amaly hökmünde tassyklap bolmaýar.</p></section>
+        </div>
+      )}
+
+      {page === 'rules' && (
+        <div className="info-rules-grid">
+          <section className="info-content-card"><h2>Umumy düzgünler</h2><ul><li>Hasap maglumatlaryňyzy dogry saklaň we başga adamlara bermäň.</li><li>Platformany kanuny we dogruçyl söwda üçin ulanyň.</li><li>Beýleki ulanyjylara hormat goýuň.</li></ul></section>
+          <section className="info-content-card"><h2>Howpsuz söwda</h2><ul><li>Sargytlary we töleg maglumatlaryny GuArKa-nyň içinde barlaň.</li><li>Balans doldurmak üçin ilki bilen resmi operator bilen habarlaşyň.</li><li>Töleg tassyklanýança pul ibermäň we subutnamany saklaň.</li></ul></section>
+          <section className="info-content-card"><h2>Gadagan edilen hereketler</h2><ul><li>Aldaw, galp sargytlar we tölegden gaçmak.</li><li>Ogurlanan ýa-da rugsatsyz alnan harytlary ýerleşdirmek.</li><li>Başga adamlaryň şahsy maglumatlaryny rugsatsyz ulanmak.</li></ul></section>
+          <section className="info-content-card"><h2>Goldaw we jedeller</h2><p>Sargyt boýunça mesele ýüze çyksa, goldaw merkezine ýüz tutuň. Operator ýagdaýy we subutnamalary öwrenip, çözgüt kabul eder.</p></section>
+        </div>
+      )}
+
+      {page === 'contacts' && (
+        <section className="info-contact-grid">
+          <article><span>✈</span><small>RESMI TELEGRAM KANALY</small><h2>GuArKa täzelikleri</h2><p>Resmi bildirişler, täzelikler we möhüm habarlar.</p><strong>@guarka_tm</strong><a href="https://t.me/guarka_tm" target="_blank" rel="noopener noreferrer">Telegram kanalyny aç ↗</a></article>
+          <article><span>🎧</span><small>ADMINISTRATOR</small><h2>Biz bilen habarlaşyň</h2><p>Soraglar, teklipler, arzuw-islegler we hyzmatdaşlyk boýunça ýazyň.</p><strong>@guarka_admin</strong><a href="https://t.me/guarka_admin" target="_blank" rel="noopener noreferrer">Administratora ýaz ↗</a></article>
+        </section>
+      )}
+
+      <div className="info-page-bottom-links">
+        <a href={href('/sellers')}>Satyjylar üçin</a>
+        <a href={href('/seller-rules')}>Satyjy düzgünleri</a>
+        <a href={href('/seller-faq')}>Sorag-jogap</a>
+        <a href={href('/refunds')}>Gaýtarymlar</a>
+      </div>
+    </div>
+  )
+}
+
 function App() {
   const [siteLanguage, setSiteLanguage] = useState(() => {
     try {
