@@ -43,6 +43,40 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://fqonpzvpvsadwrauzyab.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_JP55dg46xz_VlU6TptFu8g_ZRLlqczD
+      - name: Browser smoke test for homepage and information pages
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+          npm run preview -- --host 127.0.0.1 > /tmp/guarka-preview.log 2>&1 &
+          PREVIEW_PID=$!
+          trap "kill $PREVIEW_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'NODE'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({ headless: true });
+          const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+          const errors = [];
+          page.on('pageerror', error => errors.push(error.message));
+          page.on('console', message => {
+            if (message.type() === 'error') errors.push(message.text());
+          });
+          const fail = message => { throw new Error(message); };
+          await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
+          await page.waitForSelector('.navbar', { timeout: 15000 });
+          await page.waitForSelector('#products', { timeout: 15000 });
+          if (await page.locator('.seller-hub-section').count()) fail('Seller information unexpectedly appears on the homepage');
+          console.log('Homepage rendered:', (await page.locator('h2').first().innerText()).trim());
+          for (const path of ['/sellers', '/seller-faq', '/seller-rules', '/refunds', '/contacts', '/rules']) {
+            await page.goto('http://127.0.0.1:4173' + path, { waitUntil: 'networkidle' });
+            await page.waitForSelector('.info-page-heading h1', { timeout: 15000 });
+            console.log(path + ' rendered:', (await page.locator('.info-page-heading h1').innerText()).trim());
+          }
+          await browser.close();
+          if (errors.length) fail('Browser console errors: ' + errors.join(' | '));
+          NODE
       - name: Verify SPA admin route fallback
         run: |
           test -f dist/404.html
