@@ -2794,7 +2794,7 @@ function App() {
                 <button
                   type="button"
                   className="login nav-seller-info-link"
-                  onClick={() => document.getElementById('seller')?.scrollIntoView({ behavior: 'smooth' })}
+                  onClick={() => window.location.assign(appRoutePrefix + '/sellers')}
                 >
                   <span className="auth-button-icon" aria-hidden="true">▣</span>
                   <span>Satyjy bol</span>
