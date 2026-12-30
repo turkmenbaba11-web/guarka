@@ -4046,3 +4046,79 @@
   .admin-dispute-archive-row{flex-direction:column}
   .admin-dispute-archive-row .admin-dispute-status{max-width:100%;align-self:flex-start}
 }
+
+
+/* Active disputes are compact rows; open one only when it needs attention. */
+.admin-dispute-item{
+  margin-top:10px;
+  border:1px solid #304765;
+  border-radius:13px;
+  background:#0b1729;
+  overflow:hidden;
+}
+.admin-dispute-item-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-height:64px;
+  padding:12px 14px;
+  cursor:pointer;
+  list-style:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.admin-dispute-item-summary::-webkit-details-marker{display:none}
+.admin-dispute-item-summary::after{
+  content:"＋";
+  display:grid;
+  place-items:center;
+  flex:0 0 26px;
+  width:26px;
+  height:26px;
+  border:1px solid #345780;
+  border-radius:8px;
+  color:#9dcfff;
+  font-size:15px;
+}
+.admin-dispute-item[open]>.admin-dispute-item-summary{
+  border-bottom:1px solid #263d5a;
+  background:#12233a;
+}
+.admin-dispute-item[open]>.admin-dispute-item-summary::after{content:"−"}
+.admin-dispute-item-main{
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  min-width:0;
+  gap:5px;
+}
+.admin-dispute-item-main strong{
+  color:#eef5ff;
+  font-size:13px;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.admin-dispute-item-main small{
+  color:#8198b8;
+  font-size:10px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+.admin-dispute-item-summary .admin-dispute-status{
+  flex:0 0 auto;
+  max-width:42%;
+  white-space:normal;
+  text-align:center;
+}
+.admin-dispute-item>.admin-dispute-card{
+  margin:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+  box-shadow:none;
+}
+@media(max-width:700px){
+  .admin-dispute-item-summary{padding:11px 10px;gap:7px}
+  .admin-dispute-item-summary .admin-dispute-status{max-width:38%;font-size:9px}
+  .admin-dispute-item>.admin-dispute-card{padding:11px}
+}
