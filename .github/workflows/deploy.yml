@@ -75,7 +75,7 @@ jobs:
               if (
                 text.includes('fqonpzvpvsadwrauzyab.supabase.co') ||
                 text.includes('CORS policy') ||
-                text.includes('Failed to load resource: net::ERR_FAILED') ||
+                text.includes('Failed to load resource: net::ERR_FAILED')
               ) return;
               errors.push('CONSOLE: ' + text);
             }
