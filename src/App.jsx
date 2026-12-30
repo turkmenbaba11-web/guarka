@@ -1241,6 +1241,42 @@ const TM_EXTRA_TRANSLATIONS = {
   "Назад на главную": "Baş sahypa dolan",
   "Информационные страницы": "Maglumat sahypalary",
   "Sellers": "Satyjylar",
+  "GUARKA · SANLY BAZAR": "GUARKA · ЦИФРОВОЙ МАРКЕТПЛЕЙС",
+  "Satyjylar üçin düzgünler": "Правила для продавцов",
+  "GuArKa platformasynyň düzgünleri": "Правила платформы GuArKa",
+  "Haryt ýerleşdirmek, moderasiýa, komissiýa, balans we sargytlar barada möhüm maglumatlar.": "Важная информация о размещении товаров, модерации, комиссии, балансе и заказах.",
+  "Ýönekeý başlangyç": "Простой старт",
+  "Sargytlary dolandyrmak": "Управление заказами",
+  "3 SANY ÝÖNEKEÝ ÄDIM": "3 ПРОСТЫХ ШАГА",
+  "Giňişleýin →": "Подробнее →",
+  "Moderasiýa, komissiýa, balans we sargytlar": "Модерация, комиссия, баланс и заказы",
+  "Jogaplary oka →": "Читать ответы →",
+  "Düzgünleri oka →": "Читать правила →",
+  "01 · HARYDYŇ BEÝANY": "01 · ОПИСАНИЕ ТОВАРА",
+  "Harydy dogry kategoriýada ýerleşdiriň.": "Размещайте товар в правильной категории.",
+  "Harydyň nämedigini, sebitini we möhletini anyk görkeziň.": "Точно указывайте, что это за товар, регион и срок действия.",
+  "Bahany we berliş şertlerini gizlemäň.": "Не скрывайте цену и условия передачи товара.",
+  "Başga satyjylaryň suratlaryny ýa-da beýanyny rugsatsyz göçürmäň.": "Не копируйте без разрешения изображения и описания других продавцов.",
+  "02 · SURAT, ADY WE MAGLUMAT": "02 · ФОТО, НАЗВАНИЕ И ИНФОРМАЦИЯ",
+  "03 · GADAGAN EDILÝÄR": "03 · ЗАПРЕЩЕНО",
+  "Galp hyzmatlar, aldawly teklipler we nädogry beýan edilen harytlar.": "Поддельные услуги, мошеннические предложения и товары с недостоверным описанием.",
+  "04 · SÖWDA MEDENIÝETI": "04 · КУЛЬТУРА ТОРГОВЛИ",
+  "Haryt alyja berilmedik bolsa.": "Если товар не был передан покупателю.",
+  "NÄDIP ÝÜZ TUTMALY?": "КАК ОБРАТИТЬСЯ В ПОДДЕРЖКУ?",
+  "Howpsuz söwda": "Безопасная торговля",
+  "Gadagan edilen hereketler": "Запрещённые действия",
+  "RESMI TELEGRAM KANALY": "ОФИЦИАЛЬНЫЙ TELEGRAM-КАНАЛ",
+  "Telegram kanalyny aç ↗": "Открыть Telegram-канал ↗",
+  "@guarka_tm": "@guarka_tm",
+  "@guarka_admin": "@guarka_admin",
+  "Administratora ýaz ↗": "Написать администратору ↗",
+  "Umumy düzgünler": "Общие правила",
+  "Satyjylar üçin": "Для продавцов",
+  "Habarlaşmak": "Контакты",
+  "Sorag-jogap": "Вопросы и ответы",
+  "Satyjy düzgünleri": "Правила продавцов",
+  "Harytlar barada sorag-jogap": "Вопросы о товарах и продажах",
+  "Satyjylaryň soraglaryna jogaplar": "Ответы на вопросы продавцов",
 };
 
 const TM_TRANSLATIONS = Object.fromEntries([
@@ -3969,7 +4005,7 @@ function App() {
       />
 
 <footer>
-        <a className="logo" href="#">
+        <a className="logo" href={publicHomePath}>
           GuAr<span>Ka</span>
         </a>
 
