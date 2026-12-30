@@ -1455,7 +1455,7 @@ function InformationPage({ page, onStartSelling, routePrefix = '' }) {
     { href: '/seller-rules', label: 'Satyjy düzgünleri', key: 'seller-rules' },
     { href: '/refunds', label: 'Gaýtarymlar', key: 'refunds' },
     { href: '/contacts', label: 'Habarlaşmak', key: 'contacts' },
-    { href: '/rules', label: 'Umumy düzgünler', key: 'rules' },
+    { href: '/platform-rules', label: 'Umumy düzgünler', key: 'rules' },
   ]
   const pages = {
     sellers: {
@@ -2009,7 +2009,7 @@ function App() {
     '/seller-rules': 'seller-rules',
     '/refunds': 'refunds',
     '/contacts': 'contacts',
-    '/rules': 'rules',
+    '/platform-rules': 'rules',
   }
   const infoPage = infoPageRoutes[appPath] || null
   const isInfoPage = Boolean(infoPage)
@@ -4018,7 +4018,7 @@ function App() {
           <a href={appRoutePrefix + '/seller-faq'}>Sorag-jogap</a>
           <a href={appRoutePrefix + '/seller-rules'}>Satyjy düzgünleri</a>
           <a href={appRoutePrefix + '/refunds'}>Gaýtarymlar</a>
-          <a href={appRoutePrefix + '/rules'}>Umumy düzgünler</a>
+          <a href={appRoutePrefix + '/platform-rules'}>Umumy düzgünler</a>
           <a href={appRoutePrefix + '/contacts'}>Habarlaşmak</a>
         </nav>
       </footer>
