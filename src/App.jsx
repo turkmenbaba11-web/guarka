@@ -1092,6 +1092,17 @@ const TM_EXTRA_TRANSLATIONS = {
   'Успешно':'Üstünlikli',
   'Не найдено':'Tapylmady',
   'Попробовать снова':'Täzeden synanyş'
+  "Для продавцов": "Satyjylar üçin",
+  "Продавайте цифровые товары на GuArKa": "Sanly harytlaryňyzy GuArKa-da satyň",
+  "Размещайте игровые аккаунты, цифровые подарки и другие разреconst RU_ALL_TRANSLATIONS = {
+  ...RU_TRANSLATIONS,
+  ...Object.fromEntries(Object.entries(TM_EXTRA_TRANSLATIONS).map(([russian, turkmen]) => [turkmen, russian])),
+};Ka-nyň täzelikleri, bildirişleri we möhüm habarlary.",
+  "Перейти в Telegram-канал": "Telegram kanalyna geç",
+  "ЛИЧНАЯ СВЯЗЬ": "ŞAHSY HABARLAŞYK",
+  "Связаться с администратором": "Administrator bilen habarlaşyň",
+  "Пишите по вопросам, предложениям, пожеланиям и сотрудничеству.": "Soraglar, teklipler, arzuw-islegler we hyzmatdaşlyk boýunça ýazyň.",
+  "Написать администратору": "Administratora ýaz",
 }
 const TM_TRANSLATIONS = Object.fromEntries([
   ...Object.entries(RU_TRANSLATIONS).map(([turkmen, russian]) => [russian, turkmen]),
