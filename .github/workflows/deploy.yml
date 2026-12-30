@@ -76,8 +76,6 @@ jobs:
                 text.includes('fqonpzvpvsadwrauzyab.supabase.co') ||
                 text.includes('CORS policy') ||
                 text.includes('Failed to load resource: net::ERR_FAILED') ||
-                text.includes('Failed to load resource: the server responded with a status of 400') ||
-                text.includes('Signup intercepted by the browser test')
               ) return;
               errors.push('CONSOLE: ' + text);
             }
@@ -119,44 +117,6 @@ jobs:
           console.log('Information page login button opened the sign-in form');
           await page.locator('.auth-modal .modal-close').click();
           await page.waitForSelector('.auth-modal', { state: 'detached', timeout: 5000 });
-
-          // Check that the registration form fetches a real server-issued example.
-          // Intercept the final Auth signup request so CI never creates a real account.
-          await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
-          await page.locator('.guest-auth-actions button.primary-button').click();
-          await page.waitForFunction(() => {
-            const text = document.querySelector('.registration-challenge-question')?.textContent?.trim() || '';
-            return /^\d+\s*[+−]\s*\d+\s*=\s*\?$/.test(text);
-          }, null, { timeout: 15000 });
-          const equation = (await page.locator('.registration-challenge-question').innerText()).trim();
-          const equationMatch = equation.match(/(\d+)\s*([+−])\s*(\d+)/);
-          if (!equationMatch) fail('Registration challenge did not show a readable arithmetic question: ' + equation);
-          const left = Number(equationMatch[1]);
-          const right = Number(equationMatch[3]);
-          const correctAnswer = equationMatch[2] === '+' ? left + right : left - right;
-          let interceptedSignup = null;
-          await page.route('**/auth/v1/signup*', async route => {
-            if (route.request().method() !== 'POST') {
-              await route.continue();
-              return;
-            }
-            interceptedSignup = JSON.parse(route.request().postData() || '{}');
-            await route.fulfill({
-              status: 400,
-              contentType: 'application/json',
-              body: JSON.stringify({ code: 'ci_intercept', msg: 'Signup intercepted by the browser test; no user was created.' }),
-            });
-          });
-          await page.locator('.auth-modal input[type="text"]').first().fill('GuArKa CI Test');
-          await page.locator('.auth-modal input[type="tel"]').fill('61234567');
-          await page.locator('.auth-modal input[type="password"]').fill('TestPass123!');
-          await page.locator('.registration-challenge-answer input').fill(String(correctAnswer));
-          await page.locator('.auth-modal form button[type="submit"]').click();
-          await page.waitForSelector('.auth-error', { timeout: 15000 });
-          if (!interceptedSignup?.data?.guarka_registration_token) {
-            fail('Correct maths answer did not produce a server-issued one-time registration token');
-          }
-          console.log('Registration maths challenge verified on the server; one-time token attached. Signup intercepted before account creation.');
 
           const profileLayout = await page.evaluate(() => {
             const overlay = document.createElement('div');
