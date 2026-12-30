@@ -8,10 +8,11 @@
   </head>
   <body>
     <script>
-      // GitHub Pages fallback for the private client-side admin route.
-      // The app validates this path against a strict allow-list before restoring it.
+      // GitHub Pages fallback for approved first-party SPA pages.
+      // src/main.jsx restores only paths in its strict allow-list.
       const requestedPath = window.location.pathname + window.location.search + window.location.hash;
-      window.location.replace('/?__ghp=' + encodeURIComponent(requestedPath.split(/[?#]/)[0]));
+      const basePath = window.location.pathname.startsWith('/guarka/') ? '/guarka/' : '/';
+      window.location.replace(basePath + '?__ghp=' + encodeURIComponent(requestedPath.split(/[?#]/)[0]));
     </script>
     <noscript>Для открытия GuArKa требуется включённый JavaScript.</noscript>
   </body>
