@@ -1279,6 +1279,7 @@ const TM_EXTRA_TRANSLATIONS = {
   "GUARKA · ЗАКАЗЫ И ВОЗВРАТЫ": "GUARKA · SARGYTLAR",
   "GUARKA · КОНТАКТЫ": "GUARKA · HABARLAŞYK",
   "GUARKA · ПРАВИЛА ПОЛЬЗОВАТЕЛЕЙ": "GUARKA · ULANYJY DÜZGÜNLERI",
+
 };
 
 const TM_TRANSLATIONS = Object.fromEntries([
@@ -1527,8 +1528,8 @@ function InformationPage({ page, onStartSelling, routePrefix = '' }) {
           </section>
 
           <section className="info-benefit-grid" aria-label="GuArKa artykmaçlyklary">
-            <article><span>🚀</span><h2>Ýönekeý başlangyç</h2><p>Hasaba giriň we ilkinji sanly harydyňyzy ýerleşdiriň.</p></article>
-            <article><span>📦</span><h2>Sargytlary dolandyrmak</h2><p>Sargytlaryň ýagdaýyny we alyjy bilen ýazışmalary bir ýerde görüň.</p></article>
+            <article><span>🚀</span><h2>Çalt başlangyç</h2><p>Hasaba giriň we ilkinji sanly harydyňyzy ýerleşdiriň.</p></article>
+            <article><span>📦</span><h2>Sargytlaryň dolandyrylyşy</h2><p>Sargytlaryň ýagdaýyny we alyjy bilen ýazışmalary bir ýerde görüň.</p></article>
             <article><span>⭐</span><h2>Abraý we teswirler</h2><p>Hil hyzmaty görkeziň we müşderileriň ynamyny gazanyň.</p></article>
             <article><span>🎧</span><h2>GuArKa goldawy</h2><p>Sorag ýa-da jedel ýüze çyksa, goldaw toparyna ýüz tutuň.</p></article>
           </section>
