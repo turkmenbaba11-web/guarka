@@ -889,6 +889,16 @@ const RU_TRANSLATIONS = {
   ,'Meniň GuArKa ID:':'Мой GuArKa ID:'
   ,'Salam! Men haryt satyn almak isleýärin, emma balansym ýeterlik däl.':'Здравствуйте! Я хочу купить товар, но средств на балансе недостаточно.'
   ,'Haýyş, balansy doldurmak boýunça kömek ediň.':'Пожалуйста, помогите пополнить баланс.'
+  ,'Biz bilen habarlaşyň':'Связаться с нами'
+  ,'Teklipleriňiz we arzuw-islegleriňiz biziň üçin möhüm. Bize Telegram arkaly ýazyň.':'Ваши предложения и пожелания важны для нас. Напишите нам в Telegram.'
+  ,'RESMI KANAL':'ОФИЦИАЛЬНЫЙ КАНАЛ'
+  ,'Resmi Telegram kanalymyz':'Наш официальный Telegram-канал'
+  ,'GuArKa-nyň täzelikleri, bildirişleri we möhüm habarlary.':'Новости, объявления и важная информация GuArKa.'
+  ,'Telegram kanalyna geç':'Перейти в Telegram-канал'
+  ,'ŞAHSY HABARLAŞYK':'ЛИЧНАЯ СВЯЗЬ'
+  ,'Administrator bilen habarlaşyň':'Связаться с администратором'
+  ,'Soraglar, teklipler, arzuw-islegler we hyzmatdaşlyk boýunça ýazyň.':'Пишите по вопросам, предложениям, пожеланиям и сотрудничеству.'
+  ,'Administratora ýaz':'Написать администратору'
 };
 /* eslint-enable no-dupe-keys */
 const TM_EXTRA_TRANSLATIONS = {
@@ -3602,6 +3612,42 @@ function App() {
         onSupport={() => openSupport(null, 'buyer')}
         onProfile={() => setAuthMode(user ? 'account' : 'login')}
       />
+
+        <section className="contact-section" id="contact" aria-labelledby="contact-title">
+          <div className="contact-section-heading">
+            <span className="contact-eyebrow">GUARKA · TELEGRAM</span>
+            <h2 id="contact-title">Biz bilen habarlaşyň</h2>
+            <p>Teklipleriňiz we arzuw-islegleriňiz biziň üçin möhüm. Bize Telegram arkaly ýazyň.</p>
+          </div>
+
+          <div className="contact-cards">
+            <article className="contact-card contact-card-channel">
+              <div className="contact-card-top">
+                <span className="contact-telegram-icon" aria-hidden="true">✈</span>
+                <span className="contact-card-label">RESMI KANAL</span>
+              </div>
+              <h3>Resmi Telegram kanalymyz</h3>
+              <p>GuArKa-nyň täzelikleri, bildirişleri we möhüm habarlary.</p>
+              <a className="contact-handle" href="https://t.me/guarka_tm" target="_blank" rel="noopener noreferrer">@guarka_tm</a>
+              <a className="contact-link-button" href="https://t.me/guarka_tm" target="_blank" rel="noopener noreferrer">
+                Telegram kanalyna geç <span aria-hidden="true">↗</span>
+              </a>
+            </article>
+
+            <article className="contact-card contact-card-admin">
+              <div className="contact-card-top">
+                <span className="contact-telegram-icon" aria-hidden="true">✉</span>
+                <span className="contact-card-label">ŞAHSY HABARLAŞYK</span>
+              </div>
+              <h3>Administrator bilen habarlaşyň</h3>
+              <p>Soraglar, teklipler, arzuw-islegler we hyzmatdaşlyk boýunça ýazyň.</p>
+              <a className="contact-handle" href="https://t.me/guarka_admin" target="_blank" rel="noopener noreferrer">@guarka_admin</a>
+              <a className="contact-link-button contact-link-secondary" href="https://t.me/guarka_admin" target="_blank" rel="noopener noreferrer">
+                Administratora ýaz <span aria-hidden="true">↗</span>
+              </a>
+            </article>
+          </div>
+        </section>
 
       <footer>
         <a className="logo" href="#">
