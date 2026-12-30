@@ -139,9 +139,9 @@ jobs:
             }
             signupRequests += 1;
             await route.fulfill({
-              status: 400,
+              status: 200,
               contentType: 'application/json',
-              body: JSON.stringify({ code: 'ci_intercept', msg: 'Signup intercepted by the browser test; no user was created.' }),
+              body: JSON.stringify({ user: null, session: null }),
             });
           });
           await page.locator('.auth-modal input[type="text"]').first().fill('GuArKa CI Test');
@@ -153,7 +153,7 @@ jobs:
           if (signupRequests !== 0) fail('Mismatched passwords must be rejected before signup');
           await passwordFields.nth(1).fill('Password123');
           await Promise.all([
-            page.waitForResponse(response => response.url().includes('/auth/v1/signup') && response.status() === 400, { timeout: 10000 }),
+            page.waitForResponse(response => response.url().includes('/auth/v1/signup') && response.status() === 200, { timeout: 10000 }),
             page.locator('.auth-modal form button[type="submit"]').click(),
           ]);
           if (signupRequests !== 1) fail('Matching passwords did not reach the intercepted Auth signup request');
