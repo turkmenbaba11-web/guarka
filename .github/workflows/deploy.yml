@@ -109,6 +109,51 @@ jobs:
             await page.waitForSelector('.info-page-heading h1', { timeout: 15000 });
             console.log(path + ' rendered:', (await page.locator('.info-page-heading h1').innerText()).trim());
           }
+
+          await page.goto('http://127.0.0.1:4173/platform-rules', { waitUntil: 'domcontentloaded' });
+          await page.locator('.guest-auth-actions button.login').filter({ hasText: 'Giriş' }).click();
+          await page.waitForSelector('.auth-modal', { state: 'visible', timeout: 5000 });
+          if (!(await page.locator('.auth-modal form').count())) fail('Information page login did not open the sign-in form');
+          console.log('Information page login button opened the sign-in form');
+          await page.locator('.auth-modal .modal-close').click();
+          await page.waitForSelector('.auth-modal', { state: 'detached', timeout: 5000 });
+
+          const profileLayout = await page.evaluate(() => {
+            const overlay = document.createElement('div');
+            overlay.className = 'modal-overlay';
+            const modal = document.createElement('div');
+            modal.className = 'auth-modal account-modal';
+            const heading = document.createElement('h2');
+            heading.textContent = 'Şahsy kabinet';
+            const list = document.createElement('div');
+            list.className = 'my-products';
+            const row = document.createElement('div');
+            row.className = 'my-product-row';
+            const name = document.createElement('strong');
+            name.textContent = 'Long product name that must wrap on a phone screen';
+            const details = document.createElement('small');
+            details.textContent = '800 TMT · Satyjynyň jogabyna garaşylýar';
+            const button = document.createElement('button');
+            button.textContent = 'Satyjy bilen habarlaş';
+            row.append(name, details, button);
+            list.appendChild(row);
+            modal.append(heading, list);
+            overlay.appendChild(modal);
+            document.body.appendChild(overlay);
+            const result = {
+              width: modal.clientWidth,
+              scrollWidth: modal.scrollWidth,
+              orderRowWidth: row.clientWidth,
+              orderRowScrollWidth: row.scrollWidth,
+            };
+            overlay.remove();
+            return result;
+          });
+          console.log('Mobile personal account layout:', JSON.stringify(profileLayout));
+          if (profileLayout.scrollWidth > profileLayout.width + 2 ||
+              profileLayout.orderRowScrollWidth > profileLayout.orderRowWidth + 2) {
+            fail('Personal account still overflows horizontally on mobile');
+          }
           await browser.close();
           if (errors.length) fail('Browser console errors: ' + errors.join(' | '));
           NODE
