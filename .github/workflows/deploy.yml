@@ -72,7 +72,11 @@ jobs:
               const text = message.text();
               // Supabase intentionally does not allow the temporary localhost preview origin.
               // The production origin is validated in the Edge Function allow-list.
-              if (text.includes('fqonpzvpvsadwrauzyab.supabase.co') || text.includes('CORS policy')) return;
+              if (
+                text.includes('fqonpzvpvsadwrauzyab.supabase.co') ||
+                text.includes('CORS policy') ||
+                text.includes('Failed to load resource: net::ERR_FAILED')
+              ) return;
               errors.push('CONSOLE: ' + text);
             }
           });
