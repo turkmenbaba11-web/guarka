@@ -3547,3 +3547,174 @@
   .info-page-bottom-links a{font-size:11px}
   .footer-resource-links{justify-content:flex-start;margin-top:13px}
 }
+
+
+/* Mobile-first personal account layout: prevent long order rows from widening the modal. */
+.account-modal{
+  width:min(760px,100%);
+  max-width:100%;
+  min-width:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.account-modal,
+.account-modal *{
+  box-sizing:border-box;
+  min-width:0;
+}
+.account-modal .account-details,
+.account-modal .account-public-id,
+.account-modal .my-products,
+.account-modal .wallet-card{
+  width:100%;
+  max-width:100%;
+}
+.account-modal .account-details>div,
+.account-modal .my-product-row,
+.account-modal .my-product-row strong,
+.account-modal .my-product-row small,
+.account-modal .wallet-history-row small{
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.account-modal .my-product-row{
+  flex-wrap:wrap;
+  align-items:flex-start;
+}
+.account-modal .my-product-row button{
+  max-width:100%;
+  white-space:normal;
+}
+.account-modal #my-orders-section{
+  scroll-margin-top:22px;
+}
+@media(max-width:620px){
+  .modal-overlay:has(.account-modal){
+    padding:9px;
+    align-items:flex-start;
+  }
+  .account-modal{
+    width:100%;
+    max-width:100%;
+    max-height:calc(100dvh - 18px);
+    padding:19px 13px;
+    border-radius:17px;
+  }
+  .account-modal h2,
+  .account-modal h3,
+  .account-modal strong,
+  .account-modal p,
+  .account-modal small,
+  .account-modal span{
+    max-width:100%;
+    overflow-wrap:anywhere;
+    word-break:break-word;
+  }
+  .account-modal .account-details{
+    grid-template-columns:minmax(0,1fr);
+    gap:9px;
+  }
+  .account-modal .account-public-id{
+    align-items:flex-start;
+    flex-direction:column;
+    padding:12px;
+  }
+  .account-modal .account-public-id>span{
+    max-width:none;
+  }
+  .account-modal .my-product-row{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:9px;
+    width:100%;
+    padding:12px;
+  }
+  .account-modal .my-product-row .my-product-thumb{
+    width:52px;
+    height:52px;
+  }
+  .account-modal .my-product-row .my-product-info{
+    width:100%;
+  }
+  .account-modal .my-product-row>button{
+    width:100%;
+    min-height:42px;
+  }
+  .account-modal .wallet-topline{
+    flex-wrap:wrap;
+  }
+  .account-modal .wallet-history-row{
+    flex-wrap:wrap;
+    gap:5px 10px;
+  }
+  .account-modal .wallet-history-row time{
+    margin-left:auto;
+  }
+  .account-modal textarea,
+  .account-modal input,
+  .account-modal select{
+    width:100%;
+    max-width:100%;
+    min-width:0;
+  }
+  .account-modal .admin-wallet-form{
+    grid-template-columns:minmax(0,1fr);
+  }
+  .account-modal .admin-wallet-form .auth-submit{
+    grid-column:auto;
+  }
+}
+.purchase-success-overlay{
+  z-index:75;
+  padding:16px;
+}
+.purchase-success-modal{
+  position:relative;
+  width:min(460px,100%);
+  max-width:100%;
+  padding:28px 23px 22px;
+  border:1px solid #2c6e69;
+  border-radius:21px;
+  background:linear-gradient(150deg,#122b36,#0c1728 72%);
+  box-shadow:0 24px 80px #000b,0 0 0 1px #37d29620;
+  text-align:center;
+}
+.purchase-success-icon{
+  width:62px;
+  height:62px;
+  display:grid;
+  place-items:center;
+  margin:0 auto 15px;
+  border:1px solid #3acb9a;
+  border-radius:50%;
+  background:#0f453b;
+  color:#8ef0c8;
+  font-size:34px;
+  font-weight:900;
+  box-shadow:0 0 26px #26cc9630;
+}
+.purchase-success-modal h2{
+  margin:0 0 10px;
+  color:#eafff6;
+  font-size:22px;
+  line-height:1.3;
+}
+.purchase-success-modal p{
+  margin:0 0 18px;
+  color:#b6c9d6;
+  line-height:1.6;
+  overflow-wrap:anywhere;
+}
+.purchase-success-open-order,
+.purchase-success-later{
+  width:100%;
+  min-height:46px;
+  margin-top:8px;
+}
+@media(max-width:620px){
+  .purchase-success-overlay{padding:12px}
+  .purchase-success-modal{padding:24px 17px 18px;border-radius:17px}
+  .purchase-success-modal h2{font-size:20px}
+}
