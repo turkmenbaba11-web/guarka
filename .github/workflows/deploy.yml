@@ -118,6 +118,47 @@ jobs:
           await page.locator('.auth-modal .modal-close').click();
           await page.waitForSelector('.auth-modal', { state: 'detached', timeout: 5000 });
 
+          // Test password confirmation and show/hide controls without creating a real user.
+          await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+          await page.locator('.guest-auth-actions button.primary-button').click();
+          await page.waitForSelector('.auth-modal form', { timeout: 5000 });
+          const passwordFields = page.locator('.auth-modal .password-input-wrap input');
+          if (await passwordFields.count() !== 2) fail('Registration must show password and repeat-password fields');
+          const passwordToggle = page.locator('.auth-modal .password-visibility-toggle').first();
+          if (await passwordFields.nth(0).getAttribute('type') !== 'password') fail('Password must be hidden by default');
+          await passwordToggle.click();
+          if (await passwordFields.nth(0).getAttribute('type') !== 'text') fail('Show-password eye button did not reveal the password');
+          await passwordToggle.click();
+          if (await passwordFields.nth(0).getAttribute('type') !== 'password') fail('Show-password eye button did not hide the password again');
+
+          let signupRequests = 0;
+          await page.route('**/auth/v1/signup*', async route => {
+            if (route.request().method() !== 'POST') {
+              await route.continue();
+              return;
+            }
+            signupRequests += 1;
+            await route.fulfill({
+              status: 400,
+              contentType: 'application/json',
+              body: JSON.stringify({ code: 'ci_intercept', msg: 'Signup intercepted by the browser test; no user was created.' }),
+            });
+          });
+          await page.locator('.auth-modal input[type="text"]').first().fill('GuArKa CI Test');
+          await page.locator('.auth-modal input[type="tel"]').fill('63985688');
+          await passwordFields.nth(0).fill('Password123');
+          await passwordFields.nth(1).fill('Password124');
+          await page.locator('.auth-modal form button[type="submit"]').click();
+          await page.waitForSelector('.auth-modal .auth-error', { timeout: 5000 });
+          if (signupRequests !== 0) fail('Mismatched passwords must be rejected before signup');
+          await passwordFields.nth(1).fill('Password123');
+          await Promise.all([
+            page.waitForResponse(response => response.url().includes('/auth/v1/signup') && response.status() === 400, { timeout: 10000 }),
+            page.locator('.auth-modal form button[type="submit"]').click(),
+          ]);
+          if (signupRequests !== 1) fail('Matching passwords did not reach the intercepted Auth signup request');
+          console.log('Registration password confirmation and show/hide controls passed; no test account was created.');
+
           const profileLayout = await page.evaluate(() => {
             const overlay = document.createElement('div');
             overlay.className = 'modal-overlay';
