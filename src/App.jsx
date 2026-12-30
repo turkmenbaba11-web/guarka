@@ -1148,7 +1148,7 @@ const RU_ALL_TRANSLATIONS = {
   "Поддельные услуги, мошеннические предложения и товары с недостоверным описанием.": "Galp hyzmatlar, aldawly teklipler we nädogry suratlandyrylan harytlar.",
   "Вирусы, вредоносное программное обеспечение и данные, полученные без разрешения.": "Wiruslar, zyýanly programma üpjünçiligi we rugsatsyz maglumatlar.",
   "Товары, запрещённые законом или правилами сервиса.": "Kanun ýa-da hyzmat düzgünleri bilen gadagan edilen önümler.",
-  "ЗАКАЗЫ И СПОРЫ": "SARGYTLAR WE JEDel",
+  "ЗАКАЗЫ И СПОРЫ": "SARGYTLAR WE JEDELLER",
   "Возвраты и споры": "Gaýtarymlar we jedeller",
   "Если товар не передан или существенно не соответствует описанию, покупатель может обратиться в поддержку.": "Haryt berilmese ýa-da beýana düýpli laýyk gelmese, alyjy goldawa ýüz tutup biler.",
   "Для решения вопроса изучаются данные заказа, переписка и соответствующие доказательства.": "Meseläni çözmek üçin sargyt maglumatlary, ýazışmalar we degişli subutnamalar öwrenilýär.",
@@ -2493,7 +2493,7 @@ function App() {
                 <button
                   type="button"
                   className="login nav-action-button nav-seller-button"
-                  onClick={() => setAuthMode('seller')}
+                  onClick={() => document.getElementById('seller')?.scrollIntoView({ behavior: 'smooth' })}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9 5 4h14l2 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></svg>
                   <span>Satyjy bol</span>
@@ -2510,6 +2510,14 @@ function App() {
               </>
             ) : (
               <div className="guest-auth-actions">
+                <button
+                  type="button"
+                  className="login nav-seller-info-link"
+                  onClick={() => document.getElementById('seller')?.scrollIntoView({ behavior: 'smooth' })}
+                >
+                  <span className="auth-button-icon" aria-hidden="true">▣</span>
+                  <span>Satyjy bol</span>
+                </button>
                 <button
                   className="login"
                   onClick={() => setAuthMode('login')}
