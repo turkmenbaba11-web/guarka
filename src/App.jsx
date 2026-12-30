@@ -3581,9 +3581,12 @@ function App() {
                     ) : activeAdminDisputes.length === 0 ? (
                       <p className="auth-description">Активных споров сейчас нет. Завершённые споры доступны в архиве ниже.</p>
                     ) : activeAdminDisputes.map((dispute) => (
-                      <article className="admin-dispute-card" key={dispute.id}>
-                        <div className="admin-dispute-topline">
-                          <strong>{dispute.reason}</strong>
+                      <details className="admin-dispute-item" key={dispute.id}>
+                        <summary className="admin-dispute-item-summary">
+                          <span className="admin-dispute-item-main">
+                            <strong>{dispute.reason}</strong>
+                            <small>{formatAshgabatDateTime(dispute.created_at)} · Заказ: {dispute.order_id}</small>
+                          </span>
                           <span className={'admin-dispute-status status-' + dispute.status}>{({
                             open: 'Открыт',
                             under_review: 'На рассмотрении',
@@ -3592,12 +3595,12 @@ function App() {
                             resolved_seller: 'Решён в пользу продавца',
                             closed: 'Закрыт',
                           })[dispute.status] || dispute.status}</span>
-                        </div>
-                        <p>{dispute.details}</p>
-                        <div className="admin-dispute-meta">
-                          <span>Создан: {formatAshgabatDateTime(dispute.created_at)}</span>
-                          <span>ID заказа: {dispute.order_id}</span>
-                        </div>
+                        </summary>
+                        <article className="admin-dispute-card">
+                          <p>{dispute.details}</p>
+                          <div className="admin-dispute-meta">
+                            <span>ID заказа: {dispute.order_id}</span>
+                          </div>
                         <label className="auth-field">Заметка администратора
                           <textarea rows={2} maxLength={4000} value={adminDisputeNotes[dispute.id] ?? dispute.admin_note ?? ''} onChange={(event) => setAdminDisputeNotes((current) => ({ ...current, [dispute.id]: event.target.value }))} placeholder="Внутренняя заметка по спору"/>
                         </label>
@@ -3612,7 +3615,8 @@ function App() {
                           <button type="button" className="secondary-button" disabled={adminDisputeBusy === dispute.id} onClick={() => updateAdminDispute(dispute, 'closed')}>Закрыть без решения</button>
                           {adminDisputeBusy === dispute.id && <span className="admin-dispute-saving">Сохраняю…</span>}
                         </div>
-                      </article>
+                        </article>
+                      </details>
                     ))}
                     {archivedAdminDisputes.length > 0 && (
                       <details className="admin-dispute-archive">
