@@ -2036,6 +2036,10 @@ function App() {
   const [profileError, setProfileError] = useState('')
   const [authError, setAuthError] = useState('')
   const [authLoading, setAuthLoading] = useState(false)
+  const [registrationChallenge, setRegistrationChallenge] = useState(null)
+  const [registrationAnswer, setRegistrationAnswer] = useState('')
+  const [registrationChallengeLoading, setRegistrationChallengeLoading] = useState(false)
+  const [registrationChallengeRefresh, setRegistrationChallengeRefresh] = useState(0)
   const [passwordRecoveryOpen, setPasswordRecoveryOpen] = useState(false)
   const [adminPasswordPhone, setAdminPasswordPhone] = useState('')
   const [adminPasswordValue, setAdminPasswordValue] = useState('')
@@ -2074,6 +2078,44 @@ function App() {
     setSupportInitialTopic(translateInitialSupportTopic(initialTopic))
     setSupportOpen(true)
   }
+
+  useEffect(() => {
+    if (authMode !== 'register') {
+      setRegistrationChallenge(null)
+      setRegistrationAnswer('')
+      setRegistrationChallengeLoading(false)
+      return
+    }
+
+    let active = true
+    setRegistrationChallengeLoading(true)
+    setRegistrationChallenge(null)
+    setRegistrationAnswer('')
+
+    supabase.functions.invoke('registration-challenge', {
+      body: { action: 'challenge' },
+    }).then(({ data, error }) => {
+      if (!active) return
+      if (error || !data?.ok || !data?.challenge_id || !data?.question) {
+        setRegistrationChallenge(null)
+        setAuthError(siteLanguage === 'ru'
+          ? 'Не удалось загрузить проверку. Обновите пример и попробуйте ещё раз.'
+          : 'Howpsuzlyk barlagyny ýükläp bolmady. Täze mysal alyň we gaýtadan synanyşyň.')
+        return
+      }
+      setRegistrationChallenge(data)
+    }).catch(() => {
+      if (!active) return
+      setRegistrationChallenge(null)
+      setAuthError(siteLanguage === 'ru'
+        ? 'Не удалось загрузить проверку. Проверьте соединение.'
+        : 'Howpsuzlyk barlagyny ýükläp bolmady. Internet birikmesini barlaň.')
+    }).finally(() => {
+      if (active) setRegistrationChallengeLoading(false)
+    })
+
+    return () => { active = false }
+  }, [authMode, registrationChallengeRefresh, siteLanguage])
 
   useEffect(() => {
     if (authMode !== 'account' || !scrollToMyOrders) return
@@ -2272,13 +2314,44 @@ function App() {
       return
     }
 
+    if (authMode === 'register' && (!registrationChallenge?.challenge_id || !registrationAnswer.trim())) {
+      setAuthError(siteLanguage === 'ru'
+        ? 'Решите математический пример для подтверждения регистрации.'
+        : 'Hasaba alynmagy tassyklamak üçin matematiki mysaly çözüň.')
+      return
+    }
+
     setAuthLoading(true)
     try {
       if (authMode === 'register') {
+        const { data: challengeData, error: challengeError } = await supabase.functions.invoke('registration-challenge', {
+          body: {
+            action: 'verify',
+            challenge_id: registrationChallenge.challenge_id,
+            answer: registrationAnswer.trim(),
+            phone: cleanPhone,
+          },
+        })
+
+        if (challengeError || !challengeData?.ok || !challengeData?.registration_token) {
+          const message = challengeData?.message || (siteLanguage === 'ru'
+            ? 'Ответ неверный или время проверки истекло. Получите новый пример.'
+            : 'Jogap nädogry ýa-da mysalyň möhleti gutardy. Täze mysal alyň.')
+          setAuthError(message)
+          setRegistrationAnswer('')
+          setRegistrationChallengeRefresh((value) => value + 1)
+          return
+        }
+
         const { data, error } = await supabase.auth.signUp({
           phone: cleanPhone,
           password,
-          options: { data: { display_name: displayName.trim() } },
+          options: {
+            data: {
+              display_name: displayName.trim(),
+              guarka_registration_token: challengeData.registration_token,
+            },
+          },
         })
         if (error) throw error
 
@@ -2307,9 +2380,19 @@ function App() {
       setPhone('+993')
       setPassword('')
       setDisplayName('')
+      setRegistrationAnswer('')
+      setRegistrationChallenge(null)
     } catch (error) {
       console.error('GuArKa auth error:', error)
-      setAuthError(russianUiError(error, 'Не удалось войти. Проверьте номер телефона и пароль.'))
+      const message = String(error?.message || '')
+      if (message.includes('GUARKA_REGISTRATION_CHALLENGE')) {
+        setAuthError(siteLanguage === 'ru'
+          ? 'Проверка регистрации недействительна или устарела. Получите новый пример.'
+          : 'Hasaba alyş barlagy nädogry ýa-da köneldi. Täze mysal alyň.')
+        setRegistrationChallengeRefresh((value) => value + 1)
+      } else {
+        setAuthError(russianUiError(error, 'Не удалось войти. Проверьте номер телефона и пароль.'))
+      }
     } finally {
       setAuthLoading(false)
     }
@@ -3954,6 +4037,49 @@ function App() {
                         required
                       />
                     </label>
+
+                    {authMode === 'register' && (
+                      <div className="registration-challenge">
+                        <div className="registration-challenge-heading">
+                          <span>{siteLanguage === 'ru' ? 'Проверка безопасности' : 'Howpsuzlyk barlagy'}</span>
+                          <button
+                            type="button"
+                            className="registration-challenge-refresh"
+                            disabled={registrationChallengeLoading || authLoading}
+                            onClick={() => setRegistrationChallengeRefresh((value) => value + 1)}
+                            aria-label={siteLanguage === 'ru' ? 'Новый пример' : 'Täze mysal'}
+                            title={siteLanguage === 'ru' ? 'Новый пример' : 'Täze mysal'}
+                          >
+                            ↻
+                          </button>
+                        </div>
+                        <div className="registration-challenge-question" aria-live="polite">
+                          {registrationChallengeLoading
+                            ? (siteLanguage === 'ru' ? 'Загружаем пример…' : 'Mysal ýüklenýär…')
+                            : registrationChallenge?.question || (siteLanguage === 'ru' ? 'Нажмите обновить' : 'Täze mysal alyň')}
+                        </div>
+                        <label className="auth-field registration-challenge-answer">
+                          {siteLanguage === 'ru' ? 'Введите ответ' : 'Jogaby giriziň'}
+                          <input
+                            type="number"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            min="0"
+                            max="99"
+                            placeholder={siteLanguage === 'ru' ? 'Ваш ответ' : 'Jogap'}
+                            value={registrationAnswer}
+                            onChange={(event) => setRegistrationAnswer(event.target.value)}
+                            disabled={registrationChallengeLoading || !registrationChallenge}
+                            required
+                          />
+                        </label>
+                        <p className="registration-challenge-hint">
+                          {siteLanguage === 'ru'
+                            ? 'Это нужно, чтобы ограничить автоматические регистрации.'
+                            : 'Bu barlag awtomatiki hasaba alyşlary çäklendirmek üçin gerek.'}
+                        </p>
+                      </div>
+                    )}
 
                     {authError && (
                       <p className="auth-error">{authError}</p>
