@@ -231,8 +231,22 @@ function QuickCatalogStrip({ items, onChoose }) {
   )
 }
 
-function PromoCarousel() {
+function PromoCarousel({ siteLanguage }) {
+  const isRussian = siteLanguage === 'ru'
   const slides = [
+    {
+      eyebrow: isRussian ? '✨ Новогоднее поздравление от GuArKa' : '✨ GuArKa-dan Täze ýyl gutlagy',
+      title: isRussian ? 'С Новым 2027' : 'Täze 2027-nji ýylyňyz',
+      accent: isRussian ? 'годом!' : 'gutly bolsun!',
+      description: isRussian
+        ? 'Желаем вам и вашим близким крепкого здоровья, счастья, благополучия и больших побед. Пусть 2027 год принесёт радость, новые возможности и исполнение желаний!'
+        : 'Size we ýakynlaryňyza berk jan saglyk, bagt, rysgal-bereket we uly üstünlikler arzuw edýäris. 2027-nji ýyl şatlykly pursatlary we täze mümkinçilikleri getirsin!',
+      action: isRussian ? 'Смотреть товары' : 'Harytlary gör',
+      href: '#products',
+      icon: '🎆',
+      theme: 'new-year',
+      isNewYear: true,
+    },
     {
       eyebrow: '✦ GuArKa — SANLY OÝUN BAZARY',
       title: 'Oýun dünýäsi',
@@ -279,7 +293,7 @@ function PromoCarousel() {
   useEffect(() => {
     const timer = window.setInterval(() => {
       setActiveSlide((current) => (current + 1) % slides.length)
-    }, 2500)
+    }, 5000)
     return () => window.clearInterval(timer)
   }, [slides.length])
 
@@ -291,20 +305,28 @@ function PromoCarousel() {
           className={`promo-slide promo-${slide.theme}${index === activeSlide ? ' is-active' : ''}`}
           aria-hidden={index !== activeSlide}
         >
-          <div className="promo-copy">
+          <div className={`promo-copy${slide.isNewYear ? ' promo-new-year-copy' : ''}`}>
             <span className="promo-eyebrow">{slide.eyebrow}</span>
             <h1>{slide.title} <span>{slide.accent}</span></h1>
             <p>{slide.description}</p>
+            {slide.isNewYear && (
+              <div className="promo-new-year-signoff">
+                {isRussian ? 'С теплом, команда GuArKa ❤️' : 'Mähir bilen, GuArKa topary ❤️'}
+                <small>Photo: Paul Fiedler · Unsplash</small>
+              </div>
+            )}
             <a className="primary-button" href={slide.href}>{slide.action} →</a>
           </div>
-          <div className="promo-art" aria-hidden="true">
-            <span className="promo-art-main">{slide.icon}</span>
-            <span className="promo-art-token promo-art-token-one">🎮</span>
-            <span className="promo-art-token promo-art-token-two">⚡</span>
-            <span className="promo-art-token promo-art-token-three">🏆</span>
-            <i />
-            <b />
-          </div>
+          {!slide.isNewYear && (
+            <div className="promo-art" aria-hidden="true">
+              <span className="promo-art-main">{slide.icon}</span>
+              <span className="promo-art-token promo-art-token-one">🎮</span>
+              <span className="promo-art-token promo-art-token-two">⚡</span>
+              <span className="promo-art-token promo-art-token-three">🏆</span>
+              <i />
+              <b />
+            </div>
+          )}
         </article>
       ))}
       <div className="promo-controls" aria-label="Banner saýlamak">
@@ -2926,7 +2948,7 @@ function App() {
         {!isInfoPage && (
           <>
 
-        <PromoCarousel />
+        <PromoCarousel siteLanguage={siteLanguage} />
 
         <QuickCatalogStrip
           items={quickCatalogItems}
