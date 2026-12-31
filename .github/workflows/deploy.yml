@@ -104,6 +104,26 @@ jobs:
           await page.waitForSelector('#products', { timeout: 15000 });
           if (await page.locator('.seller-hub-section').count()) fail('Seller information unexpectedly appears on the homepage');
           console.log('Homepage rendered:', (await page.locator('h2').first().innerText()).trim());
+
+          const newYearBanner = page.locator('.promo-new-year');
+          if (await newYearBanner.count() !== 1) fail('Homepage must contain exactly one New Year 2027 banner');
+          const turkmenGreeting = (await newYearBanner.locator('h1').innerText()).replace(/\\s+/g, ' ');
+          if (!turkmenGreeting.includes('Täze 2027-nji ýylyňyz') || !turkmenGreeting.includes('gutly bolsun!')) {
+            fail('New Year banner must show the Turkmen greeting by default');
+          }
+          const bannerBackground = await newYearBanner.evaluate(element => getComputedStyle(element).backgroundImage);
+          if (!bannerBackground.includes('images.unsplash.com/photo-1735675376752-2e0fb3de9f69')) {
+            fail('New Year banner photo background is missing');
+          }
+          await page.evaluate(() => localStorage.setItem('guarka-language', 'ru'));
+          await page.reload({ waitUntil: 'domcontentloaded' });
+          await page.waitForSelector('.promo-new-year .promo-copy h1', { timeout: 10000 });
+          const russianGreeting = (await page.locator('.promo-new-year .promo-copy h1').innerText()).replace(/\\s+/g, ' ');
+          if (!russianGreeting.includes('С Новым 2027') || !russianGreeting.includes('годом!')) {
+            fail('New Year banner must switch to Russian when Russian is selected');
+          }
+          await page.evaluate(() => localStorage.setItem('guarka-language', 'tk'));
+          console.log('New Year 2027 banner: Turkmen default, Russian switch and photo background passed');
           for (const path of ['/sellers', '/seller-faq', '/seller-rules', '/refunds', '/contacts', '/platform-rules']) {
             await page.goto('http://127.0.0.1:4173' + path, { waitUntil: 'domcontentloaded' });
             await page.waitForSelector('.info-page-heading h1', { timeout: 15000 });
